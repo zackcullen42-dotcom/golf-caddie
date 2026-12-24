@@ -778,16 +778,29 @@ function gpsApply(){
 /* satellite pictures, laid out as map tiles under an SVG */
 let MH=640;const MW=390,NS='http://www.w3.org/2000/svg';
 function view(o,th,k,mx,my,cy){const c=Math.cos(th),n=Math.sin(th);return{k,V:p=>{const q=off(o,p),x=q.x*c-q.y*n,y=-(q.x*n+q.y*c);return[MW/2+(x-mx)*k,cy+(y-my)*k]},I:(X,Z)=>{const a=(X-MW/2)/k+mx,b=-((Z-cy)/k+my),x=a*c+b*n,y=-a*n+b*c;return{lat:o.lat+y/110574,lon:o.lon+x/(111320*Math.cos(o.lat*RAD))}}}}
+// Each picture is crisped up on the phone: edges sharpened and dark ground lifted a little. It adds clarity, not new detail.
+const crisp=new Map();
+function sharpen(u,done){if(crisp.has(u))return done(crisp.get(u));const im=new Image();im.crossOrigin='anonymous';
+ im.onload=()=>{let out=u;try{const c=document.createElement('canvas'),n=c.width=c.height=im.width,x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,n,n),a=d.data,o=a.slice(),lift=Array.from({length:256},(_,i)=>255*(i/255)**.9);
+  for(let y=0;y<n;y++)for(let X=0;X<n;X++){const i=(y*n+X)*4,l=X?i-4:i,r=X<n-1?i+4:i,t=y?i-n*4:i,b=y<n-1?i+n*4:i;for(let k=0;k<3;k++){const q=o[i+k]+.55*(o[i+k]-(o[l+k]+o[r+k]+o[t+k]+o[b+k])/4);a[i+k]=lift[q<0?0:q>255?255:q|0]}}
+  x.putImageData(d,0,0);out=c.toDataURL('image/jpeg',.92)}catch(e){}
+  crisp.set(u,out);if(crisp.size>400)crisp.delete(crisp.keys().next().value);done(out)};
+ im.onerror=()=>done(null);im.src=u}
 function tiles(v,key){if(G.tkey===key)return;G.tkey=key;
  const cs=[[0,0],[MW,0],[0,MH],[MW,MH]].map(a=>v.I(...a)),lat=cs[0].lat,ty=p=>(1-Math.asinh(Math.tan(p.lat*RAD))/Math.PI)/2,tx=p=>(p.lon+180)/360;
- let z=Math.max(14,Math.min(19,Math.round(Math.log2(156543*Math.cos(lat*RAD)*v.k*2)))),out;
- for(;;z--){const N=2**z,xs=cs.map(p=>Math.floor(tx(p)*N)),ys=cs.map(p=>Math.floor(ty(p)*N));out=new Map();
+ const layer=z=>{const N=2**z,xs=cs.map(p=>Math.floor(tx(p)*N)),ys=cs.map(p=>Math.floor(ty(p)*N)),m=new Map();
   for(let x=Math.min(...xs);x<=Math.max(...xs);x++)for(let y=Math.min(...ys);y<=Math.max(...ys);y++){const P=(a,b)=>v.V({lon:a/N*360-180,lat:Math.atan(Math.sinh(Math.PI*(1-2*b/N)))/RAD}),A=P(x,y),B=P(x+1,y),C=P(x,y+1),D=P(x+1,y+1),X=[A[0],B[0],C[0],D[0]],Z=[A[1],B[1],C[1],D[1]];
    if(Math.max(...X)<0||Math.min(...X)>MW||Math.max(...Z)<0||Math.min(...Z)>MH)continue;
-   out.set(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,`matrix(${[(B[0]-A[0])/256,(B[1]-A[1])/256,(C[0]-A[0])/256,(C[1]-A[1])/256,A[0],A[1]].map(n=>n.toFixed(5)).join(' ')})`)}
-  if(out.size<70||z<=14)break}
- const box=$('mtiles');for(const e of[...box.children])if(!out.has(e.dataset.u))e.remove();else{e.setAttribute('transform',out.get(e.dataset.u));out.delete(e.dataset.u)}
- for(const [u,m] of out){const e=document.createElementNS(NS,'image');e.dataset.u=u;for(const [k,x] of Object.entries({href:u,width:257,height:257,preserveAspectRatio:'none',transform:m}))e.setAttribute(k,x);box.append(e)}}
+   m.set(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?blankTile=false`,`matrix(${[(B[0]-A[0])/256,(B[1]-A[1])/256,(C[0]-A[0])/256,(C[1]-A[1])/256,A[0],A[1]].map(n=>n.toFixed(5)).join(' ')})`)}
+  return m};
+ // Ask for one picture pixel per screen pixel (phones pack about 3 into each point), up to the most detailed level there is.
+ const px=($('map').getBoundingClientRect().width||MW)/MW*(window.devicePixelRatio||1);
+ let z=Math.max(14,Math.min(19,Math.ceil(Math.log2(156543*Math.cos(lat*RAD)*v.k*px)-.35))),sharp=layer(z);
+ while(sharp.size>160&&z>14)sharp=layer(--z);
+ // A rough copy goes underneath, so there's a picture at once and no holes where a sharp tile is missing.
+ const out=new Map([...layer(z-2),...sharp]);
+ const box=$('mtiles'),old=new Map([...box.children].map(e=>[e.dataset.u,e]));for(const[u,e]of old)if(!out.has(u))e.remove();
+ for(const[u,m]of out){let e=old.get(u);if(!e){e=document.createElementNS(NS,'image');e.dataset.u=u;for(const[k,x]of Object.entries({width:257,height:257,preserveAspectRatio:'none'}))e.setAttribute(k,x);const el=e;sharpen(u,src=>{if(src)el.setAttribute('href',src);else{el.remove();G.tkey=''}})}e.setAttribute('transform',m);box.append(e)}}
 const pill=(x,y,t,c='#fff',i='#14251b')=>{const w=t.length*7.4+14;x=Math.max(w/2+4,Math.min(MW-w/2-4,x));return`<rect x="${x-w/2}" y="${y-11}" width="${w}" height="22" rx="11" fill="${c}"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="13.5" font-weight="600" fill="${i}">${t}</text>`};
 const poly=(v,g)=>'M'+g.map(p=>v.V(p).map(z=>z.toFixed(1)).join(' ')).join('L');
 const canSet=()=>!!(round()&&(round().loc||G.course||(G.on&&G.pos)));
