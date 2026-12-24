@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Golf caddie</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><meta name="theme-color" content="#17573a">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfcf6,#0e1c14);--ink:light-dark(#14251b,#eef4e8);--soft:light-dark(#4b5f52,#a9bdae);--panel:light-dark(#eaf1df,#182c20);--line:light-dark(#c4d2b9,#355040);--green:light-dark(#17573a,#17573a);--act:light-dark(#17573a,#a6dc8b);--acttx:light-dark(#fff,#0e1c14);--red:light-dark(#cf2418,#ff7566);--sand:light-dark(#f0dfae,#4a4023)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:36px}h2{font-size:27px}h3{font-size:21px}p{margin:6px 0;max-width:66ch}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;font-size:16px}
+button{cursor:pointer;font-weight:600}button.go{background:var(--act);color:var(--acttx);border-color:var(--act)}button:disabled{opacity:.5}
+button.link{border:0;background:none;padding:8px 4px;text-decoration:underline}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select{width:100%}label{display:block;font-weight:500;font-size:15px}label>input,label>select{margin-top:4px}
+section{padding:22px max(16px,calc((100vw - 760px)/2))}section.alt{background:var(--panel)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stack{display:grid;gap:14px}
+.sm{font-size:14px;color:var(--soft)}[hidden]{display:none!important}
+main[inert]{opacity:.5}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;gap:8px}
+details>summary::after{content:"+";margin-left:auto;font-size:22px}details[open]>summary::after{content:"\2212"}
+.item{border-top:1px solid var(--line);padding:4px 0}.item:last-child{border-bottom:1px solid var(--line)}
+ul,ol{margin:6px 0;padding-left:22px}li{margin:5px 0}
+.seg{display:flex;background:var(--panel);border-radius:10px;padding:4px;gap:4px}.seg button{flex:1;border:0;background:none;padding:8px}.seg [aria-pressed=true]{background:var(--act);color:var(--acttx)}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5}
+nav button{flex:1;max-width:150px;border:0;border-radius:0;background:none;padding:8px 2px;font-size:13px;color:var(--soft);display:grid;justify-items:center;gap:2px;min-height:60px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}nav [aria-current=page]{color:var(--act);box-shadow:inset 0 3px var(--red)}
+#toast{position:fixed;left:16px;right:16px;bottom:76px;margin:auto;max-width:440px;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:9}#toast span{flex:1}#toast button{background:none;color:inherit;border-color:currentColor}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<div id="conn" class="sm" style="padding:8px 16px;text-align:center" role="status" hidden></div>
+
+<main id="t-play">
+<style>
+.hero{background:#17573a;color:#fff;padding-top:14px;padding-bottom:18px;position:relative}
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.hero button{background:#0f4029;border-color:#4e8a63;color:#fff}
+.fcb{display:flex;justify-content:center;gap:28px;text-align:center}.fcb .num{display:block;font-size:34px}.fcb div:nth-child(2) .num{color:#ffe08a}.hero .c{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}#gpsgo{background:#fff;color:#14251b;border-color:#fff}#map{border-radius:10px;touch-action:manipulation}.hero svg{display:block;width:100%;height:auto;margin:6px 0}
+.dist{display:flex;align-items:center;gap:10px;justify-content:center}.dist button{width:56px;height:56px;font-size:20px}
+.dist input{width:150px;height:78px;text-align:center;font:700 64px/1 "Barlow Condensed","Arial Narrow",sans-serif;background:#0f4029;border:1px solid #4e8a63;color:#fff;padding:0}
+.call{background:var(--sand);padding-top:16px;padding-bottom:16px}.call .num{font-size:44px}.call .plays{font-weight:600}
+.dial{position:relative;width:176px;height:176px;border-radius:50%;background:var(--panel);margin:auto}.dial button{position:absolute;width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center}
+.dial button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--bg)}.dial svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round}
+.dial span{position:absolute;inset:58px;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.15}
+.step{display:flex;align-items:center;gap:8px;justify-content:space-between}.step b{font:700 34px/1 "Barlow Condensed";min-width:40px;text-align:center}.step button{width:48px;height:48px;font-size:22px;padding:0}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px 4px;text-align:center;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--soft)}tbody tr{cursor:pointer}tr.on{background:var(--panel)}td:nth-child(4){text-align:left}td button{min-height:0;border:0;background:none;padding:4px 8px;text-decoration:underline}tfoot td{font-weight:700}
+.tot{display:flex;gap:26px;flex-wrap:wrap}.tot .num{font-size:40px;display:block}
+@media(min-width:700px){.wind{grid-template-columns:200px 1fr}}
+</style>
+<section class="hero">
+ <div class="top"><button id="prev" aria-label="Previous hole">&larr;</button><h1 id="hname">Quick distance</h1><button id="next" aria-label="Next hole">&rarr;</button></div>
+ <p id="hsub" style="text-align:center;margin:2px auto"></p>
+ <svg id="hole" viewBox="0 0 390 128" role="img" aria-label="Sketch of ball, green and wind"></svg>
+ <svg id="map" viewBox="0 0 390 300" role="img" aria-label="Map of this hole with your position. Tap to measure." style="display:none"></svg>
+ <div class="c"><button id="gpsgo">Use my location</button><button id="here" hidden></button><button id="refind" hidden>Find my course</button><button id="savepin" hidden>I’m on the green, save it</button><button id="useg" hidden>Back to GPS distance</button></div>
+ <p id="gpsinfo" role="status" style="text-align:center;margin:4px auto;font-size:14px"></p>
+ <div class="fcb" id="fcb" hidden></div>
+ <div class="dist"><button id="dm" aria-label="5 less">&minus;5</button><input id="left" type="number" inputmode="numeric" min="1" max="700" aria-label="Distance to the hole"><button id="dp" aria-label="5 more">+5</button></div>
+ <p style="text-align:center;margin:4px auto 0"><span id="ulabel"></span> to the hole</p>
+</section>
+<section class="call"><div class="num" id="rclub"></div><p class="plays" id="rplays"></p><p id="rwhy" class="sm" style="color:inherit"></p></section>
+<section class="stack">
+ <h2>Conditions</h2>
+ <div class="two wind"><div><div class="dial" id="dial"></div></div>
+ <div class="stack"><label>Wind (mph)<input id="wmph" type="number" inputmode="numeric" min="0" max="60"></label><p class="sm" style="margin:0">Face the hole. Tap the arrow that matches the way the wind is blowing.</p></div></div>
+ <div class="two"><label>Lie<select id="lie"><option value="tee">On a tee</option><option value="fw">Fairway</option><option value="rough">Rough</option><option value="sand">Bunker</option></select></label>
+ <label>Slope to green<select id="elev"><option value="-15">Well downhill</option><option value="-7">Downhill</option><option value="0">Level</option><option value="7">Uphill</option><option value="15">Well uphill</option></select></label></div>
+ <div><p class="sm" id="livew" style="margin:0"></p><button id="usew" hidden>Use live wind</button></div>
+ <div id="windbox" hidden><button id="getwind">Look up the wind</button><div id="windout" class="sm" role="status"></div></div>
+</section>
+<div id="inround" hidden>
+<section class="alt stack">
+ <h2>Log a shot</h2>
+ <div id="markbox" hidden><p class="sm" id="marktxt" style="margin:0 0 6px"></p><button id="markme">Mark my spot</button></div>
+ <div class="two"><label>Club<select id="sclub"></select></label><label>It went (<span id="u2"></span>)<input id="sdist" type="number" inputmode="numeric" min="1" max="450"></label></div>
+ <label class="row" style="display:flex"><input id="skeep" type="checkbox" checked style="width:24px;min-height:24px;margin:0">Count it in my club distances</label>
+ <div class="row"><button class="go" id="slog">Add shot</button></div>
+ <p class="sm" id="shots"></p>
+ <div class="two"><div class="step"><button id="st-" aria-label="One stroke fewer">&minus;</button><div style="text-align:center"><b id="strokes"></b><div class="sm">strokes in all</div></div><button id="st+" aria-label="One stroke more">+</button></div>
+ <div class="step"><button id="pu-" aria-label="One putt fewer">&minus;</button><div style="text-align:center"><b id="putts"></b><div class="sm">of them putts</div></div><button id="pu+" aria-label="One putt more">+</button></div></div>
+ <label id="fwbox">Tee shot<select id="fwy"><option value="">Not recorded</option><option value="hit">Hit the fairway</option><option value="left">Missed left</option><option value="right">Missed right</option></select></label>
+ <details><summary>Edit this hole</summary><div class="two" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label>Par<input id="epar" type="number" inputmode="numeric" min="3" max="6"></label><label>Index<input id="esi" type="number" inputmode="numeric" min="1" max="18"></label><label>Length<input id="elen" type="number" inputmode="numeric" min="30" max="700"></label></div></details>
+</section>
+<section class="stack"><h2 id="cname"></h2><div class="tot" id="tot"></div>
+ <table><thead><tr><th>Hole</th><th>Par</th><th id="lenh"></th><th style="text-align:left">Club plan</th><th>Score</th></tr></thead><tbody id="card"></tbody><tfoot id="cardf"></tfoot></table>
+ <p class="sm" id="src"></p>
+ <div class="row"><button class="go" id="finish">Finish round</button><button id="scrap">Delete round</button></div></section>
+</div>
+<section id="start" class="alt stack">
+ <h2>Start a round</h2>
+ <label>Course<input id="course" placeholder="Course name and town" autocomplete="off"></label>
+ <div class="two"><label>Holes<select id="nh"><option>18</option><option>9</option></select></label><label>Tees<select id="tee"><option>White</option><option>Yellow</option><option>Blue</option><option>Red</option><option>Green</option></select></label></div>
+ <div class="row"><button class="go" id="lookup" hidden>Find the scorecard</button><button id="blank">Start with a blank card</button></div>
+ <p id="lookout" class="sm" role="status"></p>
+</section>
+<section><h2>Past rounds</h2><div id="past"></div></section>
+</main>
+
+<main id="t-swing" hidden>
+<style>
+video.v,canvas.v{display:block;max-width:100%;max-height:62vh;margin:auto;background:#0b1510;border-radius:10px}
+.marks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.marks button{padding:6px 2px;font-size:14px;line-height:1.2}.marks button.set{background:var(--sand)}
+.strip{display:flex;gap:6px;overflow-x:auto}.strip img{height:130px;border-radius:6px;flex:none}
+.pick{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 16px;border-radius:8px;border:1px solid var(--act);font-weight:600;cursor:pointer;position:relative;overflow:hidden}.pick.go{background:var(--act);color:var(--acttx)}.pick input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}.pick:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.fault{border-top:1px solid var(--line);padding:14px 0}.fault dt{font-weight:600;margin-top:6px}.fault dd{margin:0}
+.one{background:var(--sand);padding:14px;border-radius:10px}
+.sw{width:44px;height:44px;border-radius:50%;padding:0;border:3px solid var(--line)}.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+#tc{touch-action:manipulation;cursor:crosshair}
+</style>
+<section class="stack"><h1>Swing</h1>
+ <div class="seg"><button id="m-check" aria-pressed="true">Swing check</button><button id="m-trace" aria-pressed="false">Shot tracer</button></div></section>
+<div id="p-check"><section class="stack" style="padding-top:0">
+ <p id="noai" class="sm" hidden>This gets your swing frames ready, then opens them in your Claude app for the verdict.</p>
+ <div class="row"><label class="pick go">Record swing<input id="vrec" type="file" accept="video/*" capture="environment"></label><label class="pick">Choose a video<input id="vlib" type="file" accept="video/*"></label></div>
+ <details><summary>How to film it</summary><ul><li>Prop the phone at hand height, about 3 to 4 metres away, with your whole body and club in frame.</li><li><b>Down the line:</b> behind you, camera pointing along your hands toward the target.</li><li><b>Face on:</b> straight in front of your chest.</li><li>Slow motion in bright light gives the clearest result.</li></ul></details>
+ <div id="vwrap" class="stack" hidden>
+  <video id="v" class="v" playsinline muted controls preload="auto"></video>
+  <p class="sm" style="margin:0">Pause at each moment and tap its button. Marking the top and impact makes the check more accurate.</p>
+  <div class="marks" id="marks"></div>
+  <div class="two"><label>Filmed from<select id="view"><option>Down the line</option><option>Face on</option></select></label><label>Club<select id="vclub"></select></label></div>
+  <label>Usual miss<select id="miss"><option>Not sure</option><option>Slice</option><option>Hook</option><option>Pull</option><option>Push</option><option>Thin or topped</option><option>Fat or heavy</option><option>Shank</option></select></label>
+  <div class="row"><button class="go" id="check">Check my swing</button><button id="stop" hidden>Stop</button></div>
+  <p class="sm" id="cstat" role="status"></p><div class="strip" id="strip"></div><div id="sharebox" class="stack" hidden><div class="row"><button class="go" id="sendc">Send to Claude</button><button id="copyq">Copy question</button></div><p class="sm" id="sharest" role="status" style="margin:0">Pick Claude in the share menu.</p><label>Paste Claude’s answer to keep it here<textarea id="answer" rows="4" style="width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit"></textarea></label><div><button id="keepa">Save answer</button></div></div>
+ </div></section>
+ <section id="result" class="alt" hidden></section>
+ <section><h2>Past swing checks</h2><div id="swings"></div></section></div>
+<div id="p-trace" hidden><section class="stack" style="padding-top:0">
+ <p style="margin:0">Film from behind the ball with the phone still. Then tap the ball in 4 to 6 frames, and the app draws the flight through your taps.</p>
+ <div class="row"><label class="pick go">Record shot<input id="trec" type="file" accept="video/*" capture="environment"></label><label class="pick">Choose a video<input id="tlib" type="file" accept="video/*"></label></div>
+ <div id="twrap" class="stack" hidden>
+  <video id="tv" playsinline muted preload="auto" style="position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
+  <canvas id="tc" class="v"></canvas>
+  <p id="tstat" role="status" style="margin:0;font-weight:500"></p>
+  <input id="tscrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in video" style="padding:0">
+  <div class="row"><button id="tplay">Play</button><button id="tb" aria-label="Back one frame">&minus;1 frame</button><button id="tf" aria-label="Forward one frame">+1 frame</button></div>
+  <div class="row"><button id="tundo">Undo tap</button><button id="tclear">Clear</button><span class="row" id="cols"></span></div>
+  <div class="row"><button class="go" id="tmake">Make video</button><button class="go" id="tsave" hidden>Save video</button></div>
+  <p class="sm">The saved clip has no sound. If you lose sight of the ball, tap where you think it peaked and landed.</p>
+ </div></section></div>
+</main>
+
+<main id="t-practice" hidden>
+<style>.shot{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;align-items:start}.shot svg{width:100%;background:#2f7d4d;border-radius:10px}@media(max-width:520px){.shot{grid-template-columns:1fr}.shot svg{max-width:260px}}</style>
+<section class="stack"><h1>Practice</h1><p style="margin:0">Pick a shot. Each has a setup, two drills and a test to beat.</p><input id="psearch" type="search" placeholder="Search, such as bunker or slice" aria-label="Search shots"></section>
+<section style="padding-top:0"><div id="plist"></div></section>
+</main>
+
+<main id="t-warm" hidden>
+<style>.clock{background:#17573a;color:#fff;text-align:center}.clock .num{font-size:88px}.clock button{background:#0f4029;color:#fff;border-color:#4e8a63}.wl li.on{font-weight:600;color:var(--red)}</style>
+<section class="clock"><h1 id="wname"></h1><div class="num" id="wsec"></div><p id="wtip" style="margin:0 auto;min-height:3em"></p><div class="row" style="justify-content:center"><button id="wback">Back</button><button id="wgo">Start</button><button id="wskip">Skip</button></div></section>
+<section class="stack"><div class="seg" id="wmode"></div>
+<div><h2 id="wt"></h2><ol class="wl" id="wlist"></ol></div>
+<p class="sm">Move smoothly and stay in a comfortable range. Stop if anything hurts, and check with a doctor or physio first if you have an injury.</p></section>
+<section class="alt"><h2>Then hit balls, 10 to 15 minutes</h2><ol><li>10 half swings with a wedge, building rhythm.</li><li>8 full wedges or 9 irons at three-quarter effort.</li><li>8 with a 7 iron, changing target every two balls.</li><li>5 drivers with your full routine.</li><li>3 with the club you will hit off the first tee.</li><li>5 minutes putting: long putts for pace, then short ones to see the ball drop.</li></ol></section>
+</main>
+
+<main id="t-clubs" hidden>
+<style>.club summary::after{display:none}.club summary{display:grid;grid-template-columns:74px minmax(0,1fr) 62px;gap:10px}.bar{height:20px;background:var(--panel);border-radius:4px}.bar i{display:block;height:100%;background:var(--act);border-radius:4px}.bar i.g{background:repeating-linear-gradient(135deg,var(--act) 0 4px,transparent 4px 8px)}.club .num{font-size:25px;text-align:right}</style>
+<section class="stack"><h1>My clubs</h1>
+<div class="two"><label>Club<select id="aclub"></select></label><label>Distance (<span id="u3"></span>)<input id="adist" type="number" inputmode="numeric" min="1" max="450"></label></div>
+<div><button class="go" id="aadd">Log shot</button></div>
+<p class="sm" style="margin:0">Each distance is the middle of your last 20 logged shots. Striped bars are starting guesses until you log your own.</p></section>
+<section style="padding-top:0"><div id="clist"></div></section>
+<section class="alt stack"><h2>Settings</h2><div class="two"><label>Units<select id="unit"><option value="yd">Yards</option><option value="m">Metres</option></select></label><label>I play<select id="hand"><option value="R">Right-handed</option><option value="L">Left-handed</option></select></label></div><label>Course handicap<input id="hcp" type="number" inputmode="numeric" min="0" max="54"></label></section>
+<section class="stack"><h2>Swing checks inside the app</h2><p style="margin:0">Optional. With your own Claude API key, the verdict appears right here. API use is paid for separately from a Claude plan.</p><label>Claude API key<input id="apikey" type="password" autocomplete="off" spellcheck="false"></label><div class="row"><button id="keysave">Save key</button><button id="keydel" hidden>Remove key</button></div><p class="sm" id="keyst" role="status"></p><p class="sm">The key stays in this browser and is sent only to Anthropic. Set a low spending limit on it, and never save it on a shared phone.</p></section>
+<section class="stack"><h2>Your data</h2><p style="margin:0">Everything is saved on this phone only. Back it up now and then, because clearing your browser wipes it.</p><div class="row"><button id="backup">Back up</button><label class="pick">Restore<input id="restore" type="file" accept=".json,application/json"></label></div><p class="sm">When you use your location, your position goes to OpenStreetMap’s Overpass service to find the course, and to Open-Meteo, rounded, for the wind. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Weather by <a href="https://open-meteo.com/">Open-Meteo</a>.</p></section>
+</main>
+
+<nav aria-label="Sections" id="nav"></nav>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=(v,a,b,d)=>{v=parseFloat(v);return isFinite(v)?Math.min(b,Math.max(a,v)):d};
+const Y=.9144,CL=[['D','Driver',215],['3W','3 wood',195],['5W','5 wood',180],['4H','4 hybrid',170],['5i','5 iron',160],['6i','6 iron',150],['7i','7 iron',140],['8i','8 iron',130],['9i','9 iron',118],['PW','Pitching wedge',105],['GW','Gap wedge',92],['SW','Sand wedge',78],['LW','Lob wedge',62]];
+const cn=id=>(CL.find(c=>c[0]===id)||[0,id])[1];
+const hot=window.claude?.hot;
+/* ---------- storage ---------- */
+let D=new Map(),ready=false,col=null,pend=new Map(),busy=false,tmr;
+const LS='golf-caddie-v1',P=()=>({unit:'yd',hand:'R',hcp:18,off:[],guess:{},...(D.get('prefs')||{})});
+const all=k=>[...D.entries()].filter(([,o])=>o.k===k).map(([id,o])=>({id,...o})).sort((a,b)=>b.at-a.at);
+function put(id,o){if(!ready)return;D.set(id,o);pend.set(id,o);later()}
+function del(id){if(!ready)return;D.delete(id);pend.set(id,null);later()}
+function later(){clearTimeout(tmr);tmr=setTimeout(flush,500)}
+async function flush(){
+ if(!col){try{localStorage.setItem(LS,JSON.stringify([...D]))}catch{toast('This phone is not letting the page save.')}pend.clear();return}
+ if(busy)return;busy=true;
+ while(pend.size){const [id,o]=pend.entries().next().value;
+  try{o?await col.doc(id).set(JSON.parse(JSON.stringify(o))):await col.doc(id).delete();if(pend.get(id)===o)pend.delete(id)}
+  catch(e){toast(e.code==='quota_exceeded'?'Storage is full. Delete some old rounds.':'Not saved yet. It will retry.');tmr=setTimeout(flush,8000);break}}
+ busy=false}
+addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+function lock(on,msg){for(const t of['t-play','t-clubs'])$(t).inert=on;$('conn').hidden=!msg;$('conn').textContent=msg||''}
+function goLocal(msg){try{D=new Map(JSON.parse(localStorage.getItem(LS)||'[]'))}catch{}ready=true;lock(false,msg);draw()}
+let sample=null,lim=null,dl={async save({filename,data}){const f=new File([data],filename,{type:data.type});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')throw{code:'declined'};throw e}return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}};
+async function boot(){
+ if(!window.claude?.use){goLocal('');hostedSample();keyUi();return}
+ lock(true,'Loading your golf data…');
+ claude.use('sample').then(async s=>{sample=s;lim=s?await s.limits().catch(()=>null):null;$('noai').hidden=!!lim?.images;$('lookup').hidden=$('windbox').hidden=!lim?.webSearch});
+ claude.use('downloads').then(d=>dl=d);
+ const slow=setTimeout(()=>lock(true,'Can’t reach your saved data yet. Swing, Practice and Warm up still work.'),10000);
+ const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const id=await user?.id();
+ if(!db||!id){clearTimeout(slow);goLocal('Not signed in, so this saves in this browser only.');return}
+ col=db.collection('data/users/'+id);
+ col.onSnapshot(s=>{const n=new Map(s.docs.map(d=>[d.id,d.data()]));for(const [i,o] of pend)o?n.set(i,o):n.delete(i);D=n;
+  if(!s.metadata.fromCache&&!ready){ready=true;clearTimeout(slow);lock(false)}draw()},
+  ()=>{clearTimeout(slow);ready=false;lock(true,'Lost the connection to your saved data. Reopen the page to carry on.')});
+}
+let undoFn,tt;function toast(m,u){$('toast').firstChild.textContent=m;undoFn=u;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)}
+$('undo').onclick=()=>{undoFn?.();$('toast').hidden=true;draw()};
+const uid=p=>p+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const err=e=>({rate_limited:'Claude is at its limit for now. Try again later.',not_granted:'Claude isn’t allowed for this page, so this can’t run.',cancelled:'Stopped.',invalid_json:'The answer came back garbled. Try again.',image_rejected:'Those frames couldn’t be read. Try another video.',session_expired:'Sign in to Claude again, then retry.'}[e?.code]||'That didn’t work. Try again in a moment.');
+/* ---------- units and clubs ---------- */
+const U=()=>P().unit,toU=m=>Math.round(U()==='yd'?m/Y:m),toM=u=>U()==='yd'?u*Y:+u;
+const med=a=>{a=[...a].sort((x,y)=>x-y);const h=a.length>>1;return a.length%2?a[h]:(a[h-1]+a[h])/2};
+function bag(){const p=P(),s=all('shot');return CL.filter(c=>!p.off.includes(c[0])).map(c=>{const l=s.filter(x=>x.club===c[0]).slice(0,20);return{id:c[0],name:c[1],n:l.length,shots:l,m:l.length?med(l.map(x=>x.m)):(p.guess[c[0]]??c[2]*Y)}})}
+function reco(d,w){
+ const a=w.dir*Math.PI/4,al=Math.cos(a),cr=Math.sin(a);let pl=Math.max(1,d+w.elev*Y);
+ pl*=al<0?1+.01*w.mph*-al:1-.005*w.mph*al;if(w.lie==='rough')pl*=1.05;if(w.lie==='sand')pl*=1.1;
+ const no=w.lie==='tee'?[]:w.lie==='fw'?['D']:['D','3W','5W'],b=bag().filter(c=>!no.includes(c.id)).sort((x,y)=>y.m-x.m);
+ const drift=d*.007*w.mph*Math.abs(cr);if(!b.length)return{pl};
+ const long=b[0],short=b[b.length-1],r={pl,drift,side:cr>0?'left':'right'};
+ if(pl>long.m*1.04)return{...r,club:long,rest:pl-long.m};
+ if(pl<short.m*.92)return{...r,club:short,part:pl/short.m};
+ const o=[...b].sort((x,y)=>Math.abs(x.m-pl)-Math.abs(y.m-pl));return{...r,club:o[0],alt:o[1]}}
+function plan(h){if(!h.m)return'';let l=h.m,o=[],w={mph:0,dir:0,elev:0,lie:'tee'};
+ for(let i=0;i<4&&l>0;i++){const r=reco(l,w);if(!r.club)break;o.push(r.club.id==='D'?'Dr':r.club.id);if(!r.rest)break;l=r.rest;w={...w,lie:'fw'}}return o.join(', ')}
+/* ---------- play ---------- */
+let S={tab:'play',hole:0,left:137.2,mph:0,dir:0,lie:'fw',elev:0,wmode:'full',...(hot?.data||{})};
+const round=()=>all('round').find(r=>!r.done);
+const setV=(id,v)=>{const e=$(id);if(document.activeElement!==e)e.value=v};
+function saveHole(f){const r=round();if(!r)return;const {id,...o}=structuredClone(r);f(o.holes[S.hole],o);put(id,o);draw()}
+const recv=(h,n)=>{const p=P().hcp;return h.si?Math.floor(p/n)+(h.si<=p%n?1:0):0};
+const pts=(h,n)=>h.strokes?Math.max(0,2+h.par+recv(h,n)-h.strokes):0;
+function goHole(i){const r=round();if(!r)return;G.auto=true;G.mark=G.pt=null;S.hole=(i+r.holes.length)%r.holes.length;const h=r.holes[S.hole];S.left=h.left??h.m??S.left;S.lie=h.shots.length?'fw':'tee';draw()}
+function holeSvg(total){
+ const f=Math.max(0,Math.min(1,1-S.left/Math.max(total,S.left,1))),x=26+f*298,y=78-Math.sin(f*Math.PI)*16,a=S.dir*45+90;
+ $('hole').innerHTML=`<path d="M8 92C60 48 130 30 200 38S300 40 350 34c34-4 40 44 8 54-50 16-110-2-170 6S60 122 24 116 0 100 8 92Z" fill="#3f9458"/><path d="M60 72l30 42M120 48l26 50M180 38l18 56M240 40l12 52M296 38l8 54" stroke="#4da567" stroke-width="16" opacity=".55"/>
+ <ellipse cx="342" cy="60" rx="34" ry="24" fill="#8fd37e"/><path d="M282 86c10-9 26-6 26 3s-18 13-26 8-6-7 0-11Z" fill="#f0dfae"/><path d="M318 27c8-8 24-7 28-1s-14 6-20 7-13-1-8-6Z" fill="#f0dfae"/>
+ <g fill="#0f4029"><circle cx="70" cy="28" r="13"/><circle cx="88" cy="20" r="10"/><circle cx="215" cy="114" r="12"/><circle cx="234" cy="118" r="9"/><circle cx="236" cy="16" r="10"/></g>
+ <rect x="16" y="70" width="18" height="22" rx="3" fill="#8fd37e"/>
+ <path d="M${x} ${y}Q${(x+342)/2} ${Math.min(y,58)-46} 342 60" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 5"/>
+ <path d="M342 60V24" stroke="#fff" stroke-width="2.5"/><path d="M342 24l20 7-20 8Z" fill="#e8372a"/><circle cx="342" cy="60" r="2.5" fill="#0f4029"/><circle cx="${x}" cy="${y}" r="5.5" fill="#fff" stroke="#0f4029"/>
+ ${S.mph?`<g transform="translate(160 66) rotate(${a})" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><path d="M0 14V-14M-7-7L0-14 7-7"/></g>`:''}`}
+function drawPlay(){
+ const r=round(),u=U();if(r&&S.hole>=r.holes.length)S.hole=0;gpsApply();const h=r?.holes[S.hole];
+ $('prev').style.visibility=$('next').style.visibility=r?'':'hidden';$('inround').hidden=!r;$('start').hidden=!!r;
+ $('hname').textContent=r?'Hole '+(S.hole+1):'Quick distance';
+ $('hsub').textContent=r?`Par ${h.par}${h.si?' · index '+h.si:''}${h.m?' · '+toU(h.m)+' '+(u==='yd'?'yards':'metres'):' · add the length below'}`:'Type a distance, or start a round below';
+ setV('left',toU(S.left));$('ulabel').textContent=u==='yd'?'yards':'metres';for(const i of['u2','u3'])$(i).textContent=u;
+ setV('wmph',S.mph);$('lie').value=S.lie;$('elev').value=S.elev;holeSvg(h?.m||(S.left<200?S.left*1.6:S.left));
+ $('dial').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',S.mph>0&&i===S.dir));
+ $('dialt').textContent=!S.mph?'No wind':['Helping','Helping, to the right','Across to the right','Hurting, to the right','Into you','Hurting, to the left','Across to the left','Helping, to the left'][S.dir];
+ drawGps();const q=reco(S.left,S);
+ if(!q.club){$('rclub').textContent='No clubs in your bag';$('rplays').textContent='Add some under Clubs.';$('rwhy').textContent=''}
+ else{$('rclub').textContent=q.part&&q.pl<25*Y?'Chip it':q.club.name;
+  $('rplays').textContent=`Plays like ${toU(q.pl)} ${u}. `+(q.rest?`Full swing, leaving about ${toU(q.rest)}.`:q.part?(q.pl<25*Y?'Land it on the green and let it run.':`About a ${Math.round(q.part*20)*5}% swing.`):`Your ${q.club.name} goes ${toU(q.club.m)}.`);
+  $('rwhy').textContent=[q.drift>2*Y?`Aim about ${toU(q.drift)} ${u} ${q.side} for the wind.`:'',q.alt?`Next closest: ${q.alt.name}, ${toU(q.alt.m)}.`:'',q.club.n?'':'Based on a starting guess. Log this club to make it yours.'].filter(Boolean).join(' ')}
+ const sc=$('sclub');if(document.activeElement!==sc){const v=sc.value,k=S.rk===q.club?.id;sc.innerHTML=bag().map(c=>`<option value="${c.id}">${c.name}</option>`).join('');sc.value=k&&v?v:(q.club?.id||'');S.rk=q.club?.id}
+ if(r){
+  $('sdist').placeholder=toU(bag().find(c=>c.id===sc.value)?.m||0);
+  $('shots').textContent=h.shots.length?'This hole: '+h.shots.map(s=>`${cn(s.club)} ${toU(s.m)}`).join(', '):'Each shot adds a stroke and works out what is left.';
+  $('strokes').textContent=h.strokes||0;$('putts').textContent=h.putts||0;$('fwbox').hidden=h.par<4;$('fwy').value=h.fw||'';
+  setV('epar',h.par);setV('esi',h.si||'');setV('elen',h.m?toU(h.m):'');
+  $('cname').textContent=r.course||'Scorecard';$('lenh').textContent=u==='yd'?'Yards':'Metres';
+  const n=r.holes.length,pl=r.holes.filter(x=>x.strokes),st=pl.reduce((a,x)=>a+x.strokes,0),vp=st-pl.reduce((a,x)=>a+x.par,0);
+  $('tot').innerHTML=[[st,'strokes'],[vp>0?'+'+vp:vp||'Level','to par'],[pl.reduce((a,x)=>a+pts(x,n),0),'points'],[pl.reduce((a,x)=>a+(x.putts||0),0),'putts']].map(([a,b])=>`<div><span class="num">${a}</span><span class="sm">${b}</span></div>`).join('');
+  $('card').innerHTML=r.holes.map((x,i)=>`<tr data-i="${i}" class="${i===S.hole?'on':''}"><td><button aria-label="Go to hole ${i+1}">${i+1}</button></td><td>${+x.par}</td><td>${x.m?toU(x.m):''}</td><td>${esc(plan(x))}</td><td>${x.strokes||''}</td></tr>`).join('');
+  $('cardf').innerHTML=`<tr><td>All</td><td>${r.holes.reduce((a,x)=>a+x.par,0)}</td><td>${toU(r.holes.reduce((a,x)=>a+(x.m||0),0))||''}</td><td></td><td>${st||''}</td></tr>`;
+  $('src').innerHTML=(r.note?esc(r.note)+' ':'')+(/^https:\/\//.test(r.src||'')?`<a href="${esc(r.src)}" target="_blank" rel="noopener">Source</a>`:'')}
+ const past=all('round').filter(x=>x.done);
+ $('past').innerHTML=past.length?past.map(x=>{const n=x.holes.length,p=x.holes.filter(y=>y.strokes),s=p.reduce((a,y)=>a+y.strokes,0),v=s-p.reduce((a,y)=>a+y.par,0),f=x.holes.filter(y=>y.par>3&&y.fw),g=p.filter(y=>y.strokes-(y.putts||0)<=y.par-2&&y.putts).length;
+  return`<details class="item"><summary><span>${esc(x.course||'Round')}<br><span class="sm">${new Date(x.at).toLocaleDateString()} · ${p.length} holes</span></span><span class="num" style="font-size:28px;margin-left:auto">${s} (${v>0?'+'+v:v||'E'})</span></summary><p>${p.reduce((a,y)=>a+pts(y,n),0)} points · ${p.reduce((a,y)=>a+(y.putts||0),0)} putts · ${g} greens in regulation${f.length?` · ${f.filter(y=>y.fw==='hit').length} of ${f.length} fairways`:''}</p><p class="sm">${p.map(y=>y.strokes).join(' ')}</p><button data-rd="${esc(x.id)}">Delete</button></details>`}).join(''):'<p class="sm">Finished rounds appear here with your score, points, putts and fairways.</p>'}
+$('dial').innerHTML=[...Array(8)].map((_,i)=>{const a=(i*45-90)*Math.PI/180;return`<button aria-pressed="false" aria-label="Wind blowing ${['toward the hole','toward the hole and right','to the right','back toward you and right','back toward you','back toward you and left','to the left','toward the hole and left'][i]}" style="left:${66+62*Math.cos(a)}px;top:${66+62*Math.sin(a)}px"><svg viewBox="0 0 24 24" style="transform:rotate(${i*45}deg)"><path d="M12 20V4M6 10l6-6 6 6"/></svg></button>`}).join('')+'<span id="dialt"></span>';
+$('dial').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{G.windAuto=false;S.dir=i;if(!S.mph)S.mph=10;draw()});
+const setLeft=m=>{G.auto=false;S.left=Math.max(1,m);const r=round();if(r)saveHole(h=>h.left=S.left);else draw()};
+$('left').oninput=e=>{const v=num(e.target.value,1,700);if(v)setLeft(toM(v))};$('left').onfocus=e=>e.target.select();
+$('dm').onclick=()=>setLeft(toM(Math.max(1,toU(S.left)-5)));$('dp').onclick=()=>setLeft(toM(toU(S.left)+5));
+$('wmph').oninput=e=>{G.windAuto=false;S.mph=num(e.target.value,0,60,0);draw()};$('lie').onchange=e=>{S.lie=e.target.value;draw()};$('elev').onchange=e=>{S.elev=+e.target.value;draw()};
+$('prev').onclick=()=>goHole(S.hole-1);$('next').onclick=()=>goHole(S.hole+1);
+$('sclub').onchange=()=>drawPlay();
+$('slog').onclick=()=>{const club=$('sclub').value,m=toM(num($('sdist').value,1,450,toU(bag().find(c=>c.id===club)?.m||0)));if(!club||!m)return;
+ if(G.on&&G.pos)G.mark={...G.pos};G.pt=null;const before=structuredClone(round()),pl=S.left,lie=S.lie,sid=$('skeep').checked?uid('s'):null;
+ if(sid)put(sid,{k:'shot',club,m,at:Date.now()});
+ S.left=Math.max(1,Math.abs(pl-m));S.lie='fw';$('sdist').value='';
+ saveHole(h=>{h.shots.push({club,m});h.strokes=(h.strokes||0)+1;h.left=S.left});
+ toast(`${cn(club)} ${toU(m)} added.${G.geo&&G.auto?'':` ${toU(S.left)} ${U()} left.`}`,()=>{const{id,...o}=before;put(id,o);if(sid)del(sid);S.left=pl;S.lie=lie})};
+const bump=(k,d)=>saveHole(h=>{h[k]=Math.max(0,Math.min(20,(h[k]||0)+d));if((h.putts||0)>(h.strokes||0))k==='putts'?h.strokes=h.putts:h.putts=h.strokes});
+$('st-').onclick=()=>bump('strokes',-1);$('st+').onclick=()=>bump('strokes',1);$('pu-').onclick=()=>bump('putts',-1);$('pu+').onclick=()=>bump('putts',1);
+$('fwy').onchange=e=>saveHole(h=>h.fw=e.target.value);
+$('epar').onchange=e=>saveHole(h=>h.par=Math.round(num(e.target.value,3,6,h.par)));$('esi').onchange=e=>saveHole(h=>h.si=Math.round(num(e.target.value,1,18,0)));
+$('elen').onchange=e=>{const v=num(e.target.value,30,700);if(v){if(!round().holes[S.hole].shots.length)S.left=toM(v);saveHole(h=>{h.m=toM(v);if(!h.shots.length)h.left=h.m})}};
+$('card').onclick=e=>{const t=e.target.closest('tr');if(t){goHole(+t.dataset.i);scrollTo(0,0)}};
+const newRound=(holes,x)=>{put(uid('r'),{k:'round',at:Date.now(),done:false,course:$('course').value.trim(),holes:holes.map(h=>({par:4,si:0,m:0,strokes:0,putts:0,fw:'',shots:[],...h})),...x});goHole(0);scrollTo(0,0)};
+$('blank').onclick=()=>newRound([...Array(+$('nh').value)].map(()=>({})));
+$('finish').onclick=()=>{const r=round();if(!r.holes.some(h=>h.strokes)){toast('Add a score to at least one hole first.');return}const{id,...o}=r;put(id,{...o,done:true});draw();toast('Round saved.',()=>put(id,o))};
+$('scrap').onclick=()=>{const{id,...o}=round();del(id);draw();toast('Round deleted.',()=>put(id,o))};
+$('past').onclick=e=>{const i=e.target.dataset.rd;if(i){const o=D.get(i);del(i);draw();toast('Round deleted.',()=>put(i,o))}};
+$('lookup').onclick=async()=>{const c=$('course').value.trim(),n=+$('nh').value;if(!c){$('lookout').textContent='Type the course name first.';$('course').focus();return}
+ const b=$('lookup');b.disabled=true;$('lookout').textContent='Searching the web for the scorecard. This can take a minute…';
+ try{const a=await sample.json(`Search the web for the official golf scorecard of this course: ${JSON.stringify(c)}. I need ${n} holes from the ${$('tee').value} tees (use the nearest equivalent men's tee if that colour does not exist, and say so in note). Never guess or fill in values: if you cannot find real per-hole data, return found:false. Watch whether lengths are in metres or yards. Reply with only JSON: {"found":true,"course":"official name","unit":"m or yd","holes":[{"par":4,"si":7,"len":352}],"note":"one short sentence on tee and anything uncertain","source":"https url of the page used"}`,{webSearch:true});
+  const hs=Array.isArray(a?.holes)?a.holes.slice(0,n):[];const ok=a?.found&&hs.length===n&&(a.unit==='m'||a.unit==='yd')&&hs.every(h=>h.par>=3&&h.par<=6&&h.len>40&&h.len<700);
+  if(!ok){$('lookout').textContent='Couldn’t find a full scorecard for that course. Check the name, or start with a blank card and copy the numbers from the clubhouse card.';return}
+  $('lookout').textContent='';newRound(hs.map(h=>({par:Math.round(h.par),si:Math.round(num(h.si,1,18,0)),m:a.unit==='yd'?h.len*Y:+h.len})),{course:String(a.course||c).slice(0,90),note:'Found on the web, so check it against the course card. '+String(a.note||'').slice(0,200),src:String(a.source||'')});
+ }catch(e){$('lookout').textContent=err(e)}finally{b.disabled=false}};
+$('getwind').onclick=async()=>{const c=(round()?.course||$('course').value).trim();if(!c){$('windout').textContent='Type the course name under Start a round first.';return}
+ const b=$('getwind');b.disabled=true;$('windout').textContent='Checking the forecast…';
+ try{const a=await sample.json(`Local time now is ${new Date().toString()}. Search the web for the wind forecast for this hour at or near this golf course: ${JSON.stringify(c)}. Do not guess: if no forecast for today is found return found:false. Reply with only JSON: {"found":true,"mph":12,"gust":20,"from":"SW","tempC":9,"place":"where the forecast is for","source":"https url"}`,{webSearch:true,cache:false});
+  if(!a?.found||!isFinite(a.mph)){$('windout').textContent='No forecast found. Set the wind by feel instead.';return}
+  S.mph=Math.round(num(a.mph,0,60,0));draw();$('windout').innerHTML=`About ${S.mph} mph from the ${esc(a.from)}${a.gust?', gusting '+esc(a.gust):''}${a.tempC!=null?', '+esc(a.tempC)+'°C':''}, for ${esc(a.place)}. This is a forecast, not a live reading. Now set the arrow for this hole. ${/^https:\/\//.test(a.source||'')?`<a href="${esc(a.source)}" target="_blank" rel="noopener">Source</a>`:''}`;
+ }catch(e){$('windout').textContent=err(e)}finally{b.disabled=false}};
+/* ---------- clubs ---------- */
+let openClub='';
+function drawClubs(){const b=bag(),mx=Math.max(1,...b.map(c=>c.m)),p=P(),u=U();
+ $('clist').innerHTML=b.map(c=>`<details class="club item" data-c="${c.id}" ${openClub===c.id?'open':''}><summary><span>${c.name}</span><span class="bar"><i class="${c.n?'':'g'}" style="width:${c.m/mx*100}%"></i></span><span class="num">${toU(c.m)}</span></summary>${c.n?`<p>${c.n} recent ${c.n>1?'shots':'shot'}, from ${toU(Math.min(...c.shots.map(s=>s.m)))} to ${toU(Math.max(...c.shots.map(s=>s.m)))} ${u}.</p><div class="row">${c.shots.map(s=>`<button data-sd="${esc(s.id)}" aria-label="Delete ${toU(s.m)}">${toU(s.m)} ×</button>`).join('')}</div>`:`<label>Starting guess (${u})<input id="g-${c.id}" data-g="${c.id}" type="number" inputmode="numeric" value="${toU(c.m)}"></label>`}<button class="link" data-off="${c.id}">Take out of my bag</button></details>`).join('')+(p.off.length?`<p style="margin-top:16px">Not in the bag</p><div class="row">${p.off.map(i=>`<button data-on="${esc(i)}">Add ${esc(cn(i))}</button>`).join('')}</div>`:'');
+ for(const i of['aclub','vclub']){const s=$(i),v=s.value;s.innerHTML=b.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');s.value=b.some(c=>c.id===v)?v:(b.some(c=>c.id==='7i')?'7i':b[0]?.id||'')}
+ $('unit').value=p.unit;$('hand').value=p.hand;setV('hcp',p.hcp)}
+const pref=o=>{const p=P();put('prefs',{...p,k:'prefs',...o});draw()};
+$('clist').addEventListener('toggle',e=>{const d=e.target;if(d.open)openClub=d.dataset.c;else if(openClub===d.dataset.c)openClub=''},true);
+$('clist').onclick=e=>{const d=e.target.dataset;if(d.sd){const o=D.get(d.sd);del(d.sd);draw();toast('Shot deleted.',()=>put(d.sd,o))}if(d.off)pref({off:[...P().off,d.off]});if(d.on)pref({off:P().off.filter(x=>x!==d.on)})};
+$('clist').onchange=e=>{const g=e.target.dataset.g,v=num(e.target.value,1,450);if(g&&v)pref({guess:{...P().guess,[g]:toM(v)}})};
+$('aadd').onclick=()=>{const v=num($('adist').value,1,450),c=$('aclub').value;if(!v){$('adist').focus();return}const i=uid('s');put(i,{k:'shot',club:c,m:toM(v),at:Date.now()});$('adist').value='';draw();toast(`${cn(c)} ${v} ${U()} logged.`,()=>del(i))};
+$('unit').onchange=e=>pref({unit:e.target.value});$('hand').onchange=e=>pref({hand:e.target.value});$('hcp').onchange=e=>pref({hcp:Math.round(num(e.target.value,0,54,18))});
+/* ---------- practice ---------- */
+const PR=[
+['driver','Driver','tee slice distance',0,34,4,['Ball level with your lead heel, half of it above the club on the tee.','Feet wider than your shoulders, lead shoulder slightly higher.','Feel you sweep the ball on the way up.'],[['Empty box','Put an empty ball box a hand’s width behind the ball, just outside the target line. Miss the box on the way down: it stops a slicing, over-the-top path.'],['Feet together','Hit 10 balls at half speed with feet together. You can only stay balanced by swinging in rhythm.']],'Pick a fairway 30 yards wide. How many of 10 finish in it?'],
+['wood','Fairway wood and hybrid','3 wood 5 wood topping',.18,26,0,['Ball two balls inside your lead heel.','Weight even, chest over the ball.','Brush the grass; do not try to lift it.'],[['Brush the line','Make 10 swings with no ball, brushing the turf at or just past a line. Then add a ball on it.'],['Low tee','Hit 10 off a very low tee, then 10 off the turf with the same swing.']],'Of 10 balls, how many get airborne and finish within 20 yards of your line?'],
+['iron','Full irons','ball striking fat thin 7 iron',.42,22,0,['Ball just forward of centre with a 7 iron.','Hands slightly ahead of the ball.','Strike the ball first, then the turf.'],[['Towel behind','Lay a towel a grip’s length behind the ball. Hit the ball without touching it to cure fat shots.'],['Pump and go','Stop at the top, rehearse the downswing to waist height twice, then hit. It trains the body to lead the arms.']],'10 balls: score 1 for a clean strike and 1 more for finishing inside 15 yards of target.'],
+['wedge','Wedge distances','pitching gap sand 50 yards clock',.5,16,0,['Ball in the centre, feet closer together.','Slightly more weight on your lead side.','Same tempo every time; change only the length.'],[['Clock swings','Swing your lead arm to 7:30, 9:00 and 10:30. Hit 5 of each and write down how far they go.'],['Ladder','Land balls at 30, 40, 50 and 60 yards. Move up only when one lands within 5 yards.']],'Call out a distance, then hit it. How many of 10 land within 5 yards?'],
+['chip','Chip and run','short game green side',.68,9,0,['Ball just back of centre, feet nearly together.','Two thirds of your weight on the lead foot; keep it there.','Rock your shoulders like a putt.'],[['Landing towel','Lay a towel one step onto the green. Land balls on it and watch how far each club rolls.'],['One hand','Chip with only your lead hand for 10 balls to stop the wrists flicking.']],'Up and down from 9 different spots. Par is 2 each; try to beat 22.'],
+['pitch','Soft pitch','lob high flop bunker carry',.45,14,0,['Ball in the centre, stance a little open.','Let the club’s sole slide along the turf.','Finish with your chest facing the target.'],[['Coin brush','Place a coin and brush it off the turf again and again with no ball. Then swap in a ball.'],['Over the bag','Stand your bag 3 yards ahead and land balls softly over it on a target.']],'From 25 yards over an obstacle, how many of 10 stop within 10 feet?'],
+['bunker','Greenside bunker','sand',.12,24,0,['Open the clubface first, then take your grip.','Ball forward, feet dug in, weight on the lead side.','Hit the sand about 5 cm behind the ball and keep swinging through.'],[['Line in the sand','Draw a line and splash sand from it 10 times with no ball. Then set balls 5 cm ahead of the line.'],['Banknote','Picture a banknote under the ball and splash the whole note out.']],'10 balls: how many get out first time? Then how many within 3 metres?'],
+['putt','Putting','green short lag pace',.25,12,0,['Eyes over or just inside the ball.','Ball slightly forward of centre.','Shoulders rock, wrists stay quiet.'],[['Tee gate','Push two tees just wider than your putter head and stroke through the gap from 1 metre.'],['Ladder putts','Putt to 5, 10 and 15 metres. Each must finish past the hole by no more than a club length.']],'Around the clock: 8 balls in a ring at 1 metre. Start again if you miss.'],
+['punch','Low punch into wind','wind knockdown trees',.68,18,0,['Take one or two clubs more than usual.','Ball back of centre, hands ahead, grip down slightly.','Three-quarter swing, short finish.'],[['Short finish','Hit 10 balls stopping your hands at chest height after impact.'],['Under the rope','Choose a branch or fence height on the range and keep every ball below it.']],'How many of 10 stay below your chosen height and on line?'],
+['draw','Draw','shape right to left hook slice',.45,24,14,['Aim feet and shoulders a little to the side the ball should start.','Aim the clubface between your feet and the target.','Swing along your feet.'],[['Two sticks','Lay one stick at the target and one along your feet. Swing along the foot stick.'],['Start line','Stand a stick 5 yards ahead on the target line. Start the ball outside it and curve it back.']],'Of 10 balls, how many start and curve the right way?'],
+['fade','Fade','shape left to right cut',.35,24,-14,['Open your feet and shoulders slightly.','Aim the clubface between your feet and the target.','Swing along your feet and hold the face off.'],[['Two sticks','One stick at the target, one along your open feet. Swing along the foot stick.'],['Hold the finish','Finish with the clubface pointing at the sky for 10 balls.']],'Alternate a draw and a fade for 10 balls. How many do you call correctly?']];
+function stance(p,w,an){const L=P().hand==='L',f=100-w,b=f+p*2*w;
+ return`<svg viewBox="0 0 200 150" role="img" aria-label="Feet, ball position and swing path from above"><g ${L?'transform="translate(200 0) scale(-1 1)"':''}><path d="M190 52H14" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 5"/><path d="M20 45l-9 7 9 7" fill="none" stroke="#fff" stroke-width="2"/><g transform="rotate(${an} ${b} 52)"><path d="M${b+62} 52H${b-48}" stroke="#f0dfae" stroke-width="7" opacity=".8"/><path d="M${b-40} 43l-12 9 12 9" fill="none" stroke="#f0dfae" stroke-width="5"/></g><ellipse cx="${f}" cy="112" rx="9" ry="21" fill="#0f4029" transform="rotate(-12 ${f} 112)"/><ellipse cx="${100+w}" cy="112" rx="9" ry="21" fill="#0f4029" transform="rotate(5 ${100+w} 112)"/><circle cx="${b}" cy="52" r="7" fill="#fff" stroke="#0f4029" stroke-width="1.5"/></g><text x="${L?192:8}" y="34" text-anchor="${L?'end':'start'}" fill="#fff" font-size="13" font-family="Barlow">Target</text></svg>`}
+let openDrill='';
+function drawPractice(){const q=$('psearch').value.trim().toLowerCase(),l=PR.filter(s=>!q||JSON.stringify(s).toLowerCase().includes(q));
+ $('plist').innerHTML=l.map(s=>`<details class="item" data-p="${s[0]}" ${openDrill===s[0]?'open':''}><summary><h3>${s[1]}</h3></summary><div class="shot">${stance(s[3],s[4],s[5])}<ul>${s[6].map(x=>`<li>${x}</li>`).join('')}</ul></div>${s[7].map(d=>`<p><b>${d[0]}.</b> ${d[1]}</p>`).join('')}<p class="one"><b>Test:</b> ${s[8]}</p></details>`).join('')||'<p>No shots match that. Try a club or a miss, such as slice.</p>'}
+$('psearch').oninput=drawPractice;$('plist').addEventListener('toggle',e=>{if(e.target.open)openDrill=e.target.dataset.p;else if(openDrill===e.target.dataset.p)openDrill=''},true);
+/* ---------- warm up ---------- */
+const W=[['March on the spot',45,'Lift your knees and swing your arms to get warm.',1],['Shoulder circles',30,'Big slow circles, half forward and half back.',1],['Arms across',30,'Swing both arms wide open, then across your chest.',0],['Hip circles',30,'Hands on hips. Change direction halfway.',1],['Leg swings',40,'Hold a club for balance. Swing each leg front to back, 20 seconds a side.',1],['Body turns',40,'Club across your shoulders. Turn back and through in golf posture.',1],['Side bends',30,'Club overhead in both hands. Lean gently side to side.',0],['Lunge and turn',40,'Step into a small lunge and turn over the front leg. Swap sides.',0],['Hamstring hinge',30,'Soft knees, flat back. Hinge at the hips and come up tall.',0],['Wrist circles',20,'Both ways, then open and close your hands.',0],['Slow swings',40,'Half swings with a wedge, growing to three quarters.',1]];
+let wi=0,wl=0,wend=0,won=false;const wset=()=>S.wmode==='quick'?W.filter(w=>w[3]):W;
+function drawWarm(){const s=wset();wi=Math.min(wi,s.length);const w=s[wi],tot=s.reduce((a,x)=>a+x[1],0);
+ $('wname').textContent=w?w[0]:'You’re warm';$('wsec').textContent=w?(wl||w[1]):'Done';$('wtip').textContent=w?w[2]:'Head to the range or the first tee.';$('wgo').textContent=!w?'Start again':won?'Pause':'Start';
+ $('wmode').innerHTML=[['full','Full'],['quick','Short on time']].map(([k,n])=>`<button data-k="${k}" aria-pressed="${S.wmode===k}">${n}</button>`).join('');
+ $('wt').textContent=`Stretches, about ${Math.round(tot/60)} minutes`;$('wlist').innerHTML=s.map((x,i)=>`<li class="${i===wi?'on':''}">${x[0]}, ${x[1]} seconds</li>`).join('')}
+const wgo=i=>{const s=wset();wi=Math.max(0,Math.min(s.length,i));wl=s[wi]?.[1]||0;wend=Date.now()+wl*1000;if(!s[wi])won=false;drawWarm()};
+$('wgo').onclick=()=>{if(!wset()[wi]){wgo(0);won=true;drawWarm();return}won=!won;if(!wl)wl=wset()[wi][1];wend=Date.now()+wl*1000;drawWarm()};
+$('wback').onclick=()=>wgo(wi-1);$('wskip').onclick=()=>wgo(wi+1);$('wmode').onclick=e=>{if(e.target.dataset.k){S.wmode=e.target.dataset.k;won=false;wgo(0)}};
+setInterval(()=>{if(!won)return;wl=Math.ceil((wend-Date.now())/1000);if(wl<=0)wgo(wi+1);else $('wsec').textContent=wl},250);
+/* ---------- swing check ---------- */
+const v=$('v'),MK=['Start','Top','Impact','Finish'];let mk={},ctl,vurl;
+const seek=(el,t)=>new Promise(r=>{let d=false;const f=()=>{if(d)return;d=true;clearTimeout(k);el.removeEventListener('seeked',f);r()},k=setTimeout(f,4000);el.addEventListener('seeked',f);el.currentTime=Math.min(t,Math.max(0,(el.duration||t)-.02))});
+const drawMarks=()=>$('marks').innerHTML=MK.map(m=>`<button data-m="${m}" class="${mk[m]!=null?'set':''}">${m}<br>${mk[m]!=null?mk[m].toFixed(2)+'s':'Mark'}</button>`).join('');
+$('marks').onclick=e=>{const b=e.target.closest('button');if(b){v.pause();mk[b.dataset.m]=v.currentTime;drawMarks()}};
+function loadV(e){const f=e.target.files[0];e.target.value='';if(!f)return;if(vurl)URL.revokeObjectURL(vurl);v.src=vurl=URL.createObjectURL(f);mk={};drawMarks();$('vwrap').hidden=false;$('strip').innerHTML='';$('cstat').textContent='';$('result').hidden=true;v.load()}
+$('vrec').onchange=$('vlib').onchange=loadV;v.onerror=()=>{if(v.src)$('cstat').textContent='This browser can’t open that video. Try an MP4 or MOV from your camera.'};
+function times(){const s=mk.Start??0,f=mk.Finish??(v.duration||0),t=mk.Top,i=mk.Impact,mix=(a,b,n)=>[...Array(n)].map((_,k)=>a+(b-a)*(k+1)/(n+1));
+ if(!(f>s))return null;if(t>s&&i>t&&f>i)return[[s,'address'],...mix(s,t,2).map(x=>[x,'backswing']),[t,'top'],...mix(t,i,3).map(x=>[x,'downswing']),[i,'impact'],...mix(i,f,3).map(x=>[x,'follow through']),[f,'finish']];
+ return[s,...mix(s,f,10),f].map(x=>[x,''])}
+function showRes(o){const el=$('result');el.hidden=false;
+ el.innerHTML=`<h2>${esc(cn(o.club))}, ${esc(o.view.toLowerCase())}</h2><p style="white-space:pre-line">${esc(o.res.summary)}</p><p class="one"><b>Work on this first:</b> ${esc(o.res.one_thing)}</p>${o.res.good.length?`<h3 style="margin-top:14px">Keep doing</h3><ul>${o.res.good.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}${o.res.faults.map(f=>`<div class="fault"><h3>${esc(f.title)}</h3><dl style="margin:0"><dt>What it shows${f.frame?', frame '+esc(f.frame):''}</dt><dd>${esc(f.see)}</dd><dt>What it does to the ball</dt><dd>${esc(f.why)}</dd><dt>How to fix it</dt><dd>${esc(f.fix)}</dd></dl>${PR.some(p=>p[0]===f.drill)?`<button data-dr="${esc(f.drill)}" style="margin-top:8px">Open ${esc(PR.find(p=>p[0]===f.drill)[1].toLowerCase())} drills</button>`:''}</div>`).join('')}<p class="sm">Judged from still frames, so treat it as a guide. It can’t measure club speed or exact angles.</p>`}
+$('result').onclick=e=>{const d=e.target.dataset.dr;if(d){openDrill=d;$('psearch').value='';drawPractice();go('practice');document.querySelector(`[data-p="${d}"]`)?.scrollIntoView()}};
+$('check').onclick=async()=>{const st=$('cstat');if(!lim?.images){st.textContent='Swing checks need Claude, and it isn’t available here. Open this page in the Claude app while signed in.';return}
+ const ts=times();if(!ts){st.textContent='The finish mark must come after the start mark.';return}
+ $('sharebox').hidden=true;$('check').disabled=true;st.textContent='Pulling out frames…';
+ try{try{await v.play();v.pause()}catch{}
+  const cv=document.createElement('canvas'),k=Math.min(1,900/Math.max(v.videoWidth,v.videoHeight));if(!v.videoWidth)throw{code:'image_rejected'};
+  const per=Math.ceil(ts.length/lim.images.maxCount),w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k),imgs=[];
+  for(let a=0;a<ts.length;a+=per){const g=ts.slice(a,a+per);cv.width=w*g.length;cv.height=h;const c=cv.getContext('2d');
+   for(let j=0;j<g.length;j++){await seek(v,g[j][0]);c.drawImage(v,w*j,0,w,h);c.fillStyle='#000';c.fillRect(w*j,0,46,34);c.fillStyle='#fff';c.font='bold 24px sans-serif';c.fillText(a+j+1,w*j+8,26)}
+   imgs.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.85)))}
+  $('strip').querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));$('strip').replaceChildren(...imgs.map(b=>{const i=new Image;i.src=URL.createObjectURL(b);i.alt='Swing frame';return i}));
+  st.textContent='Claude is studying your swing. This can take a minute…';ctl=new AbortController();$('stop').hidden=false;
+  const club=$('vclub').value,view=$('view').value,last=all('swing')[0];
+  const a=await sample.json(`You are an experienced, honest golf coach. The images are ${ts.length} numbered still frames, in time order, from one golf swing video. Frame number is in each frame's top left corner. ${ts[0][1]?'Phases: '+ts.map((t,i)=>`${i+1} ${t[1]}`).join(', ')+'.':'The phases were not marked, so work out address, top and impact yourself and say if key moments are missing.'}
+Golfer: ${P().hand==='L'?'left':'right'}-handed. Club: ${cn(club)}. Camera: ${view}. Usual miss: ${$('miss').value}.${last?` Last time the main thing to work on was: ${JSON.stringify(last.res.one_thing)}. Say in the summary whether this swing looks better on that, if it can be seen.`:''}
+Report only what is visible. Do not claim anything the camera angle or blur hides, such as exact club path or face angle; say it cannot be judged. If the images do not show a golf swing, or the body and club cannot be seen well enough, set usable to false and explain in problem how to refilm. Give 1 to 3 faults, most important first, each clearly visible in a named frame; give none if none is clear. Use plain words a club golfer knows. The fix should be a feel or action to try, one or two sentences. drill is the most relevant id from: ${PR.map(p=>p[0]).join(', ')}.
+Reply with only JSON: {"usable":true,"problem":"","summary":"2 sentences","good":["short"],"faults":[{"title":"short name","see":"what is visible","why":"effect on the shot","fix":"what to do","frame":5,"drill":"iron"}],"one_thing":"one sentence"}`,{images:imgs,signal:ctl.signal,modelTier:'complex'});
+  if(!a?.usable||!a.summary){st.textContent='Couldn’t judge this one. '+String(a?.problem||'Try filming again with your whole body and club in frame.');return}
+  const T=(x,n)=>String(x??'').slice(0,n),res={summary:T(a.summary,800),one_thing:T(a.one_thing,400),good:(Array.isArray(a.good)?a.good:[]).slice(0,4).map(x=>T(x,200)),faults:(Array.isArray(a.faults)?a.faults:[]).slice(0,3).map(f=>({title:T(f.title,80),see:T(f.see,400),why:T(f.why,400),fix:T(f.fix,500),frame:T(f.frame,12),drill:T(f.drill,12)}))};
+  const o={k:'swing',at:Date.now(),club,view,res};put(uid('w'),o);showRes(o);drawSwings();st.textContent=ready?'':'Shown below, but not saved, because your saved data isn’t loaded.';$('result').scrollIntoView({block:'start'});
+ }catch(e){st.textContent=swingErr(e)}finally{$('check').disabled=false;$('stop').hidden=true}};
+$('stop').onclick=()=>ctl?.abort();
+function drawSwings(){const s=all('swing');$('swings').innerHTML=s.length?s.map(x=>`<div class="item row"><button class="link" data-so="${esc(x.id)}" style="flex:1;text-align:left;text-decoration:none">${new Date(x.at).toLocaleDateString()}, ${esc(cn(x.club))}<br><span class="sm">${esc(x.res.one_thing)}</span></button><button data-sx="${esc(x.id)}">Delete</button></div>`).join(''):'<p class="sm">Your results are kept here so you can see what changes. Videos stay on your phone.</p>'}
+$('swings').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.so){showRes(D.get(b.dataset.so));$('result').scrollIntoView()}if(b.dataset.sx){const i=b.dataset.sx,o=D.get(i);del(i);drawSwings();toast('Swing check deleted.',()=>put(i,o))}};
+for(const m of['check','trace'])$('m-'+m).onclick=()=>{for(const x of['check','trace']){$('m-'+x).setAttribute('aria-pressed',x===m);$('p-'+x).hidden=x!==m}v.pause();tv.pause()};
+/* ---------- shot tracer ---------- */
+const tv=$('tv'),tc=$('tc'),cx=tc.getContext('2d'),COL=['#ff3b2f','#ffe04a','#ffffff','#35d6ff'];let tp=[],tcol=COL[0],turl,rec=null,out=null,making=false;
+function at(t){const n=tp.length;if(t<=tp[0].t)return tp[0];if(t>=tp[n-1].t)return tp[n-1];let i=0;while(tp[i+1].t<t)i++;
+ const a=tp[i],b=tp[i+1],h=b.t-a.t,s=(t-a.t)/h,sl=(j,k)=>{const p=tp[Math.max(0,j-1)],q=tp[Math.min(n-1,j+1)];return(q[k]-p[k])/(q.t-p.t)},H=k=>(2*s**3-3*s**2+1)*a[k]+(s**3-2*s**2+s)*h*sl(i,k)+(3*s**2-2*s**3)*b[k]+(s**3-s**2)*h*sl(i+1,k);return{x:H('x'),y:H('y')}}
+function paint(){if(!tv.videoWidth)return;const w=tc.width,h=tc.height,t=tv.currentTime;cx.drawImage(tv,0,0,w,h);
+ if(tp.length>1&&t>tp[0].t){const e=Math.min(t,tp[tp.length-1].t),n=Math.max(2,Math.ceil((e-tp[0].t)/(tp[tp.length-1].t-tp[0].t)*90)),lw=Math.max(w,h)/210;cx.lineCap=cx.lineJoin='round';
+  cx.beginPath();for(let i=0;i<=n;i++){const p=at(tp[0].t+(e-tp[0].t)*i/n);cx.lineTo(p.x*w,p.y*h)}
+  cx.strokeStyle=tcol;for(const [k,a] of[[3.6,.18],[2.2,.3],[1,1]]){cx.globalAlpha=a;cx.lineWidth=lw*k;cx.stroke()}cx.globalAlpha=1;const p=at(e);cx.fillStyle='#fff';cx.beginPath();cx.arc(p.x*w,p.y*h,lw*.9,0,7);cx.fill()}
+ if(!making&&tv.paused)for(const p of tp){cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(p.x*w,p.y*h,Math.max(w,h)/110,0,7);cx.stroke()}
+ if(document.activeElement!==$('tscrub')||!tv.paused)$('tscrub').value=t}
+const tsay=m=>$('tstat').textContent=m||(tp.length===0?'Move to the frame where the ball leaves the club, then tap the ball.':tp.length<3?`${tp.length} ${tp.length>1?'taps':'tap'}. The video moved on a little: tap the ball again.`:`${tp.length} taps. Press Play to see it, or keep tapping until it lands.`);
+const fresh=()=>{out=null;$('tsave').hidden=true};
+function loop(){paint();if(!tv.paused&&!tv.ended)requestAnimationFrame(loop);else $('tplay').textContent='Play'}
+function loadT(e){const f=e.target.files[0];e.target.value='';if(!f)return;if(turl)URL.revokeObjectURL(turl);tp=[];fresh();$('twrap').hidden=false;tv.src=turl=URL.createObjectURL(f);tv.load();tsay('Opening your video…')}
+$('trec').onchange=$('tlib').onchange=loadT;
+tv.onloadedmetadata=()=>{const k=Math.min(1,1280/Math.max(tv.videoWidth,tv.videoHeight));tc.width=Math.round(tv.videoWidth*k/2)*2;tc.height=Math.round(tv.videoHeight*k/2)*2;$('tscrub').max=tv.duration;tv.currentTime=.01;tsay()};
+tv.onseeked=tv.onloadeddata=paint;tv.onerror=()=>{if(turl)tsay('This browser can’t open that video. Try an MP4 or MOV from your camera.')};
+const step=d=>{tv.pause();tv.currentTime=Math.max(0,Math.min(tv.duration-.02,tv.currentTime+d))};
+$('tscrub').oninput=e=>{tv.pause();tv.currentTime=+e.target.value};$('tb').onclick=()=>step(-1/30);$('tf').onclick=()=>step(1/30);
+$('tplay').onclick=async()=>{if(making)return;if(!tv.paused){tv.pause();return}if(tp.length>1&&tv.currentTime>=tp[tp.length-1].t)await seek(tv,Math.max(0,tp[0].t-.5));try{await tv.play();$('tplay').textContent='Pause';loop()}catch{tsay('Tap Play again to start the video.')}};
+tc.onclick=e=>{if(making)return;tv.pause();const b=tc.getBoundingClientRect(),t=tv.currentTime;tp=tp.filter(p=>Math.abs(p.t-t)>.012);tp.push({t,x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height});tp.sort((a,c)=>a.t-c.t);fresh();tsay();step(tp.length<3?.1:.35)};
+$('tundo').onclick=()=>{if(making)return;const p=tp.pop();fresh();tsay();if(p)tv.currentTime=p.t;paint()};$('tclear').onclick=()=>{if(making)return;tp=[];fresh();tsay();paint()};
+$('cols').innerHTML=COL.map((c,i)=>`<button class="sw" data-i="${i}" style="background:${c}" aria-label="${['Red','Yellow','White','Blue'][i]} tracer" aria-pressed="${!i}"></button>`).join('');
+$('cols').onclick=e=>{const i=e.target.dataset.i;if(i==null||making)return;tcol=COL[i];$('cols').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j==i));fresh();paint()};
+$('tmake').onclick=async()=>{if(making)return;if(tp.length<3){tsay('Tap the ball in at least 3 frames first.');return}
+ const type=window.MediaRecorder&&tc.captureStream?['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)):null;
+ if(!type){tsay('This browser can’t make the video. Press Play and use your phone’s screen recorder instead.');return}
+ making=true;$('tmake').disabled=true;tsay('Making your video. Keep this page open…');
+ try{const s=Math.max(0,tp[0].t-1.5),e=Math.min(tv.duration-.05,tp[tp.length-1].t+1.5),ch=[];tv.pause();await seek(tv,s);paint();
+  rec=new MediaRecorder(tc.captureStream(30),{mimeType:type,videoBitsPerSecond:8e6});rec.ondataavailable=x=>x.data.size&&ch.push(x.data);const done=new Promise((r,j)=>{rec.onstop=r;rec.onerror=()=>j()});
+  await tv.play();rec.start(500);await new Promise(r=>{let last=-1,still=Date.now();const f=()=>{paint();if(tv.currentTime!==last){last=tv.currentTime;still=Date.now()}if(tv.currentTime>=e||tv.ended||Date.now()-still>4000)r();else requestAnimationFrame(f)};f()});
+  tv.pause();rec.stop();await done;out={blob:new Blob(ch,{type}),ext:type.includes('mp4')?'mp4':'webm'};if(!out.blob.size)throw 0;
+  $('tsave').hidden=!dl;tsay(dl?'Your video is ready.':'Your video is made, but this view can’t save files. Open the page in the Claude app, or use your screen recorder.')
+ }catch{fresh();tsay('That didn’t work. Press Play and use your phone’s screen recorder instead.')}finally{making=false;$('tmake').disabled=false}};
+$('tsave').onclick=async()=>{if(!out)return;try{await dl.save({filename:'shot-tracer.'+out.ext,data:out.blob});tsay('Handed to your phone to save.')}catch(e){tsay(e.code==='declined'?'Not saved. Tap Save video to try again.':e.code==='host_unavailable'?'This app can’t save files. Open the page in a browser to save it.':'Couldn’t save it. Try again in a moment.')}};
+/* ---------- live GPS, course map and wind ---------- */
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
+const G={on:false,pos:null,course:null,busy:false,msg:'',auto:true,windAuto:true,wind:null,mark:null,pt:null,geo:null,watch:null,tried:0,view:null};
+const RAD=Math.PI/180,off=(a,b)=>({x:(b.lon-a.lon)*111320*Math.cos(a.lat*RAD),y:(b.lat-a.lat)*110574}),dist=(a,b)=>{const o=off(a,b);return Math.hypot(o.x,o.y)},bear=(a,b)=>{const o=off(a,b);return(Math.atan2(o.x,o.y)/RAD+360)%360};
+const mid=g=>{const o=g[0],p=g.map(q=>off(o,q));let A=0,X=0,Y2=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length],k=a.x*b.y-b.x*a.y;A+=k;X+=(a.x+b.x)*k;Y2+=(a.y+b.y)*k});if(Math.abs(A)<1){X=p.reduce((s,q)=>s+q.x,0)/p.length;Y2=p.reduce((s,q)=>s+q.y,0)/p.length}else{X/=3*A;Y2/=3*A}return{lat:o.lat+Y2/110574,lon:o.lon+X/(111320*Math.cos(o.lat*RAD))}};
+const near=(p,g)=>{let m=1e9;for(let i=0;i<g.length-1;i++){const a=off(p,g[i]),b=off(p,g[i+1]),dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,-(a.x*dx+a.y*dy)/(dx*dx+dy*dy||1)));m=Math.min(m,Math.hypot(a.x+t*dx,a.y+t*dy))}return m};
+const plen=g=>g.slice(1).reduce((s,p,i)=>s+dist(g[i],p),0);
+async function overpass(q){let last;for(const u of['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter']){try{const r=await fetch(u,{method:'POST',body:new URLSearchParams({data:q}),signal:AbortSignal.timeout?.(45000)});if(!r.ok)throw 0;return await r.json()}catch(e){last=e}}throw last}
+const inside=(p,b,m=0)=>{const k=m/111320;return p.lat>b.minlat-k&&p.lat<b.maxlat+k&&p.lon>b.minlon-k*1.7&&p.lon<b.maxlon+k*1.7};
+async function findCourse(force){
+ if(G.busy||!G.pos)return;const c=(ls('golf-courses')||[]).find(c=>inside(G.pos,c.bb,150));
+ if(c&&!force&&Date.now()-c.at<6e9){G.course=c;G.msg='';draw();return}
+ G.busy=true;G.tried=Date.now();G.msg='Finding your course…';draw();
+ try{const {lat,lon}=G.pos,w=`${lat.toFixed(4)},${lon.toFixed(4)}`;
+  const j=await overpass(`[out:json][timeout:40];nwr[leisure=golf_course](around:1200,${w});out tags bb;way[golf~"^(hole|green|fairway|bunker|tee|water_hazard|lateral_water_hazard)$"](around:2500,${w});out geom;`);
+  const cs=j.elements.filter(e=>e.tags?.leisure==='golf_course'&&e.bounds),area=b=>(b.maxlat-b.minlat)*(b.maxlon-b.minlon),gap=b=>dist(G.pos,{lat:Math.max(b.minlat,Math.min(b.maxlat,G.pos.lat)),lon:Math.max(b.minlon,Math.min(b.maxlon,G.pos.lon))});
+  cs.sort((a,b)=>gap(a.bounds)-gap(b.bounds)||area(a.bounds)-area(b.bounds));const k=cs[0];
+  if(!k){G.course=null;G.msg='No golf course found within about a kilometre of you.'}
+  else{const els=j.elements.filter(e=>e.tags?.golf&&e.geometry?.length>1&&inside(e.geometry[0],k.bounds,60)).map(e=>({t:e.tags.golf,n:parseInt((String(e.tags.ref||'').match(/\d+/)||[])[0])||0,par:+e.tags.par||0,si:+e.tags.handicap||0,g:e.geometry.map(p=>({lat:p.lat,lon:p.lon}))}));
+   G.course={name:String(k.tags.name||'Unnamed course').slice(0,90),bb:k.bounds,els,at:Date.now()};G.msg='';
+   ls('golf-courses',[G.course,...(ls('golf-courses')||[]).filter(x=>x.name!==G.course.name)].slice(0,6))}
+ }catch{G.msg='Couldn’t load the course map. Check your signal, then tap Find my course.'}
+ G.busy=false;draw()}
+async function liveWind(){if(!G.pos||(G.wind&&Date.now()-G.wind.at<6e5))return;if(G.windTry&&Date.now()-G.windTry<6e4)return;G.windTry=Date.now();
+ try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${G.pos.lat.toFixed(2)}&longitude=${G.pos.lon.toFixed(2)}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m&wind_speed_unit=mph`),c=(await r.json()).current;if(!r.ok||!isFinite(c.wind_speed_10m))throw 0;G.wind={mph:c.wind_speed_10m,from:c.wind_direction_10m,gust:c.wind_gusts_10m,temp:c.temperature_2m,at:Date.now()};G.windErr=false}catch{G.windErr=true}draw()}
+const holesOf=n=>(G.course?.els||[]).filter(e=>e.t==='hole'&&(!n||e.n===n)).sort((a,b)=>G.pos?near(G.pos,a.g)-near(G.pos,b.g):0);
+const greens=()=>(G.course?.els||[]).filter(e=>e.t==='green').map(e=>({...e,c:mid(e.g)}));
+const pinKey=()=>(round()?.course||G.course?.name||'course')+'#'+(S.hole+1);
+function geo(n){
+ const h=holesOf(n)[0],gs=greens(),cl=p=>gs.map(x=>({...x,d:dist(p,x.c)})).sort((a,b)=>a.d-b.d)[0];let line=h?.g,gr=null;
+ if(line){const a=cl(line[0]),b=cl(line[line.length-1]);if(a&&b&&a.d<b.d&&a.d<20&&b.d>40){line=[...line].reverse();gr=a}else if(b?.d<45)gr=b}
+ const pin=(ls('golf-pins')||{})[pinKey()];const c=gr?.c||(n&&pin)||(line&&line[line.length-1]);return c?{c,gr,line,h,pin:!gr&&!!pin}:null}
+function gpsApply(){
+ if(!G.on||!G.pos){G.geo=null;return}const r=round();G.geo=r?geo(S.hole+1):(holesOf()[0]?geo(holesOf()[0].n):null);const g=G.geo;if(!g)return;
+ g.d=dist(G.pos,g.c);if(g.gr){const o=off(G.pos,g.c),l=Math.hypot(o.x,o.y)||1,p=g.gr.g.map(q=>{const a=off(G.pos,q);return(a.x*o.x+a.y*o.y)/l});g.f=Math.max(0,Math.min(...p));g.b=Math.max(...p)}
+ g.far=g.d>900;if(G.auto&&!g.far)S.left=Math.max(1,g.d);
+ if(G.wind&&G.windAuto){S.mph=Math.round(G.wind.mph);S.dir=Math.round(((G.wind.from+180-bear(G.pos,g.c)+720)%360)/45)%8}}
+function drawMap(){const g=G.geo,s=$('map');s.style.display=g?'':'none';$('hole').style.display=g?'none':'';if(!g)return;
+ const o=g.c,from=g.far?(g.line?.[0]||G.pos):G.pos,far=dist(from,o)<25&&g.line?g.line[0]:from,th=bear(far,o)*RAD,R=p=>{const q=off(o,p);return{x:q.x*Math.cos(th)-q.y*Math.sin(th),y:-(q.x*Math.sin(th)+q.y*Math.cos(th))}};
+ const fit=[...(g.far?g.line||[]:[G.pos,...(g.line&&dist(G.pos,o)>120?g.line.slice(-2):[])]),...(g.gr?.g||[o])].map(R),xs=fit.map(p=>p.x),ys=fit.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),H=300,k=Math.min(330/Math.max(40,x1-x0),(H-70)/Math.max(40,y1-y0)),mx=(x0+x1)/2,my=(y0+y1)/2,V=p=>{const q=R(p);return[195+(q.x-mx)*k,H/2+(q.y-my)*k]};
+ G.view=(X,Y1)=>{const qx=(X-195)/k+mx,qy=-((Y1-H/2)/k+my),x=qx*Math.cos(th)+qy*Math.sin(th),y=-qx*Math.sin(th)+qy*Math.cos(th);return{lat:o.lat+y/110574,lon:o.lon+x/(111320*Math.cos(o.lat*RAD))}};
+ const pa=e=>'M'+e.g.map(p=>V(p).map(z=>z.toFixed(1)).join(' ')).join('L')+'Z',F={fairway:'#3f9458',water_hazard:'#6fb7dc',lateral_water_hazard:'#6fb7dc',tee:'#8fd37e',green:'#8fd37e',bunker:'#f0dfae'};
+ const [gx,gy]=V(o),[px,py]=V(G.pos);let h='<rect width="390" height="300" fill="#0f4029"/>'+Object.keys(F).map(t=>G.course?G.course.els.filter(e=>e.t===t).map(e=>`<path d="${pa(e)}" fill="${F[t]}"/>`).join(''):'').join('');
+ if(!g.far)h+=`<path d="M${px} ${py}L${gx} ${gy}" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 5"/>`;
+ h+=`<path d="M${gx} ${gy}v-26" stroke="#fff" stroke-width="2.5"/><path d="M${gx} ${gy-26}l17 6-17 7Z" fill="#e8372a"/>`;
+ if(!g.far)h+=`<circle cx="${px}" cy="${py}" r="8" fill="#2f8cff" stroke="#fff" stroke-width="3"/>`;
+ if(G.pt&&!g.far){const [x,y]=V(G.pt),a=toU(dist(G.pos,G.pt)),b=toU(dist(G.pt,o)),lx=Math.max(62,Math.min(328,x)),ly=y>50?y-34:y+18;h+=`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="#fff" stroke-width="3"/><rect x="${lx-58}" y="${ly-4}" width="116" height="24" rx="5" fill="#fff"/><text x="${lx}" y="${ly+13}" text-anchor="middle" font-size="14" font-weight="600" fill="#14251b">${a} to it, ${b} on</text>`}
+ s.innerHTML=h}
+function drawGps(){const g=G.geo,r=round(),u=U()==='yd'?'yards':'metres';
+ $('gpsgo').hidden=G.on;$('gpsinfo').textContent=G.msg||(!G.on?'':!G.pos?'Waiting for GPS. Stand in the open.':!G.course?'':`${G.course.name}. GPS accurate to about ${toU(G.pos.acc)} ${u}.${g?.far?' You’re too far from this hole for live distances.':''}${!g?r?' This green isn’t mapped.':' Its holes aren’t mapped, so save each green as you play.':''}`);
+ const live=G.on&&g&&!g.far;$('fcb').hidden=!live;if(live)$('fcb').innerHTML=(g.gr?[['Front',g.f],['Middle',g.d],['Back',g.b]]:[[g.pin?'Your saved pin':'End of hole',g.d]]).map(([a,b])=>`<div><span class="num">${toU(b)}</span><span>${a}</span></div>`).join('');
+ $('refind').hidden=!G.on||!G.pos||G.busy||!!g;$('useg').hidden=!live||G.auto;$('here').hidden=!!r||!G.course;$('here').textContent=G.course?'Start round at '+G.course.name:'';
+ $('savepin').hidden=!(G.on&&G.pos&&r&&!g?.gr);$('markbox').hidden=!(G.on&&G.pos&&r);$('marktxt').textContent=G.mark&&G.pos?`${toU(dist(G.mark,G.pos))} ${u} from your last mark.`:'Mark where you hit from, walk to your ball, then add the shot.';
+ if(G.mark&&G.pos&&r&&document.activeElement!==$('sdist')){const d=toU(dist(G.mark,G.pos));$('sdist').value=d>5&&d<=450?d:''}
+ $('livew').textContent=!G.on?'':G.wind?`${Math.round(G.wind.mph)} mph now, gusts ${Math.round(G.wind.gust)}, ${Math.round(G.wind.temp)}°C. ${G.windAuto?(g?'The arrow follows the direction to this green.':'Set the arrow yourself until a green is found.'):''}`:G.windErr?'Couldn’t get live wind. Set it yourself.':'Getting live wind…';$('usew').hidden=!G.wind||G.windAuto;
+ drawMap()}
+async function wake(){try{if(G.on&&!document.hidden)await navigator.wakeLock?.request('screen')}catch{}}
+function gpsStart(){if(!navigator.geolocation){G.msg='This browser has no GPS access.';draw();return}G.on=true;G.msg='';wake();draw();navigator.storage?.persist?.();
+ G.watch=navigator.geolocation.watchPosition(p=>{G.pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};ls('golf-gps',1);if(G.msg.startsWith('GPS'))G.msg='';
+  const c=G.course;if((!c||!inside(G.pos,c.bb,1200))&&Date.now()-G.tried>12e4)findCourse();liveWind();drawPlay()},
+ e=>{if(e.code===1){navigator.geolocation.clearWatch(G.watch);G.on=false;ls('golf-gps',0);G.msg='Location is blocked. Allow it for this site in your phone’s browser settings, then tap Use my location.'}else G.msg='GPS is having trouble. Stand in the open and wait a moment.';drawPlay()},{enableHighAccuracy:true,maximumAge:2000,timeout:30000})}
+$('gpsgo').onclick=gpsStart;$('refind').onclick=()=>findCourse(true);addEventListener('visibilitychange',wake);
+$('useg').onclick=()=>{G.auto=true;draw()};$('usew').onclick=()=>{G.windAuto=true;draw()};
+$('map').onclick=e=>{if(!G.view)return;const b=$('map').getBoundingClientRect();G.pt=G.view((e.clientX-b.left)*390/b.width,(e.clientY-b.top)*300/b.height);drawPlay()};
+$('markme').onclick=()=>{G.mark={...G.pos};drawPlay();toast('Spot marked.')};
+$('savepin').onclick=()=>{ls('golf-pins',{...(ls('golf-pins')||{}),[pinKey()]:{lat:G.pos.lat,lon:G.pos.lon}});draw();toast('Green saved for next time.')};
+$('here').onclick=()=>{const mx=Math.max(0,...holesOf().map(h=>h.n)),n=mx?(mx<=9?9:18):+$('nh').value,hs=[...Array(n)].map((_,i)=>{const h=holesOf(i+1)[0];return h?{par:h.par>=3&&h.par<=6?h.par:4,si:h.si>0&&h.si<=18?h.si:0,m:plen(h.g)}:{}});
+ let st=0,bd=1e9;hs.forEach((_,i)=>{const l=geo(i+1)?.line;if(l){const d=dist(G.pos,l[0]);if(d<bd){bd=d;st=i}}});G.auto=true;
+ newRound(hs,{course:G.course.name,note:mx?'Pars and lengths come from OpenStreetMap, so check them against the course card.':''});goHole(st)};
+$('backup').onclick=()=>dl.save({filename:'golf-backup.json',data:new Blob([JSON.stringify({golf:1,data:[...D],pins:ls('golf-pins')||{}})],{type:'application/json'})}).catch(()=>{});
+$('restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';try{const j=JSON.parse(await f.text());if(j.golf!==1||!Array.isArray(j.data))throw 0;for(const [i,o] of j.data)if(o&&typeof o==='object')put(String(i),o);ls('golf-pins',{...(ls('golf-pins')||{}),...j.pins});draw();toast('Backup restored.')}catch{toast('That isn’t a backup from this app.')}};
+/* ---------- swing check outside Claude: share sheet, or the owner's own API key ---------- */
+let shared=null;const hasKey=()=>!!ls('golf-key');
+function keyUi(){lim={images:{maxCount:hasKey()?12:3}};$('keyst').textContent=hasKey()?'A key is saved on this phone, so swing checks run inside the app.':'No key saved. Swing checks open in your Claude app instead.';$('keydel').hidden=!hasKey();$('check').textContent=hasKey()?'Check my swing':'Get my swing ready';$('noai').hidden=hasKey()}
+const b64=b=>new Promise((r,j)=>{const f=new FileReader;f.onload=()=>r(f.result.split(',')[1]);f.onerror=j;f.readAsDataURL(b)});
+function hostedSample(){sample={async json(p,o){
+ if(!hasKey())throw{code:'share',images:o.images,prompt:p.split('Reply with only JSON')[0].replace('set usable to false and explain in problem how to refilm','say so and explain how to refilm').replace(/drill is the most relevant id from:[^]*$/,'')+`Reply in plain words. For each fault say what you see, what it does to the ball and how to fix it, and name the most useful of these practice sections: ${PR.map(x=>x[1]).join(', ')}. End with one line starting "Work on this first:".`};
+ const content=[];for(const [i,b] of o.images.entries())content.push({type:'text',text:'Image '+(i+1)},{type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(b)}});content.push({type:'text',text:p});
+ let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-api-key':ls('golf-key'),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-6',max_tokens:8000,messages:[{role:'user',content}]})})}catch(e){throw{code:e.name==='AbortError'?'cancelled':'net'}}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:r.status===401?'key':r.status===429?'rate_limited':/credit/i.test(j.error?.message||'')?'credit':'net'};
+ const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');try{return JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1))}catch{throw{code:'invalid_json'}}}}}
+const swingErr=e=>{if(e?.code==='share'){shared=e;$('sharebox').hidden=false;$('sharebox').scrollIntoView({block:'nearest'});return'Your frames are ready.'}return{key:'That API key wasn’t accepted. Check it under Clubs, in Settings.',credit:'Your API account is out of credit.',net:'Couldn’t reach Claude. Check your signal and try again.'}[e?.code]||err(e)};
+$('sendc').onclick=async()=>{const files=shared.images.map((b,i)=>new File([b],`swing-${i+1}.jpg`,{type:'image/jpeg'}));
+ if(!navigator.canShare?.({files})){$('sharest').textContent='This browser can’t share pictures. Use Copy question, then screenshot the frames above.';return}
+ try{await navigator.share({files,text:shared.prompt});$('sharest').textContent='If the question didn’t come across, tap Copy question and paste it in Claude.'}catch(e){if(e.name!=='AbortError')$('sharest').textContent='Sharing didn’t work. Try again.'}};
+$('copyq').onclick=()=>navigator.clipboard.writeText(shared.prompt).then(()=>$('sharest').textContent='Question copied. Paste it in Claude with the pictures.',()=>$('sharest').textContent='Couldn’t copy. Try again.');
+$('keepa').onclick=()=>{const t=$('answer').value.trim().slice(0,6000);if(!t){$('answer').focus();return}const m=t.match(/work on this first:?\**:?\s*(.+)/i),o={k:'swing',at:Date.now(),club:$('vclub').value,view:$('view').value,res:{summary:t,one_thing:(m?m[1]:t.split('\n')[0]).replace(/\*/g,'').slice(0,400),good:[],faults:[]}};put(uid('w'),o);$('answer').value='';$('sharebox').hidden=true;$('cstat').textContent='';showRes(o);drawSwings();$('result').scrollIntoView()};
+$('keysave').onclick=()=>{const v=$('apikey').value.trim();if(!v.startsWith('sk-ant-')){$('keyst').textContent='That doesn’t look like a Claude API key. They start with sk-ant-.';return}ls('golf-key',v);$('apikey').value='';keyUi()};
+$('keydel').onclick=()=>{try{localStorage.removeItem('golf-key')}catch{}keyUi()};
+/* ---------- shell ---------- */
+const TB=[['play','Play','<path d="M7 21V3l11 4.5L7 12"/><path d="M4 21h9"/>'],['swing','Swing','<rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-4v10l-6-4"/>'],['practice','Practice','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>'],['warm','Warm up','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>'],['clubs','Clubs','<path d="M17 3L10 18"/><path d="M10 18c-2 3-6 3-6 1s3-3 6-1Z"/>']];
+$('nav').innerHTML=TB.map(t=>`<button data-t="${t[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${t[2]}</svg>${t[1]}</button>`).join('');
+function go(t){S.tab=t;for(const x of TB)$('t-'+x[0]).hidden=x[0]!==t;$('nav').querySelectorAll('button').forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(t!=='swing'){v.pause();tv.pause()}scrollTo(0,0)}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
+function draw(){drawPlay();if(!$('clist').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')drawClubs();drawSwings();drawPractice()}
+drawMarks();draw();drawWarm();go(S.tab);hot?.snapshot?.(()=>({...S}));boot();if(ls('golf-gps'))gpsStart();if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
