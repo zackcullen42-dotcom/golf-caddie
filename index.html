@@ -921,4 +921,17 @@ $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 function draw(){drawPlay();if(!$('clist').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')drawClubs();drawSwings();drawCoach();drawPractice()}
 drawFocus();drawMarks();draw();drawWarm();go(S.tab);hot?.snapshot?.(()=>({...S}));boot();if(ls('golf-gps'))gpsStart();if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-</script></body></html>
+</script><div id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lockh" style="position:fixed;inset:0;z-index:9999;background:#14251b;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px">
+<form id="lockf" style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:12px;text-align:center"><h2 id="lockh" style="margin:0">Golf caddie</h2><input id="lockin" type="password" autocomplete="current-password" autocapitalize="off" aria-label="Passcode" placeholder="Passcode" style="font-size:18px;text-align:center"><button class="go">Unlock</button><p id="lockmsg" role="status" style="margin:0;min-height:1.4em"></p></form></div>
+<style>#lock[hidden]{display:none!important}</style>
+<script>
+// Keeps casual visitors out. The page's code is public, so this is not real security. Only a salted hash of the passcode is here.
+{const LOCK='2cf3b19c38d03afe75c1725300c5eedf:7a2d42fffe070bae7f3a009354c2c196e1ef51479bffbf1c7c6baf030f84786f',el=document.getElementById('lock'),rest=()=>[...document.body.children].filter(e=>e!==el),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+let seen;try{seen=localStorage.getItem('golf-unlock')}catch(e){}
+if(LOCK&&seen!==LOCK){el.hidden=false;for(const e of rest())e.inert=true;
+ document.getElementById('lockf').onsubmit=async ev=>{ev.preventDefault();const msg=document.getElementById('lockmsg');msg.textContent='Checking…';const[salt,want]=LOCK.split(':'),t=new TextEncoder();
+  const k=await crypto.subtle.importKey('raw',t.encode(document.getElementById('lockin').value.trim().toLowerCase()),'PBKDF2',false,['deriveBits']);
+  if(hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:t.encode(salt),iterations:300000},k,256))!==want){msg.textContent='Wrong passcode';return}
+  try{localStorage.setItem('golf-unlock',LOCK)}catch(e){}el.hidden=true;for(const e of rest())e.inert=false}}}
+</script>
+</body></html>
