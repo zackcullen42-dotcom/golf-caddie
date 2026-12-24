@@ -229,7 +229,7 @@ function reco(d,w){
  const a=w.dir*Math.PI/4,al=Math.cos(a),cr=Math.sin(a);let pl=Math.max(1,d+w.elev*Y);
  pl*=al<0?1+.01*w.mph*-al:1-.005*w.mph*al;if(w.lie==='rough')pl*=1.05;if(w.lie==='sand')pl*=1.1;
  const no=w.lie==='tee'?[]:w.lie==='fw'?['D']:['D','3W','5W'],b=bag().filter(c=>!no.includes(c.id)).sort((x,y)=>y.m-x.m);
- const drift=d*.007*w.mph*Math.abs(cr);if(!b.length)return{pl};
+ if(!b.length)return{pl};const drift=Math.min(d,b[0].m)*.007*w.mph*Math.abs(cr);
  const long=b[0],short=b[b.length-1],r={pl,drift,side:cr>0?'left':'right'};
  if(pl>long.m*1.04)return{...r,club:long,rest:pl-long.m};
  if(pl<short.m*.92)return{...r,club:short,part:pl/short.m};
@@ -694,7 +694,7 @@ function drawMap(){const g=G.geo,s=$('map'),r=round();if(!r||(G.set&&G.set.k!==p
   if(e.tee){const[a,b]=v.V(e.tee);h+=`<circle cx="${a}" cy="${b}" r="6" fill="#ffe08a" stroke="#14251b" stroke-width="2"/>`+pill(a,b-22,'Tee','#ffe08a')}
  }else{const o=g.c,line=g.line||[G.p,o],tee=line[0],p=G.p,th=bear(dist(tee,o)<5?{lat:o.lat-.001,lon:o.lon}:tee,o)*RAD,b0=view(o,th,1,0,0,0);
   if(g.live&&(!G.fp||dist(G.fp,p)>20))G.fp={lat:p.lat,lon:p.lon};const wide=g.live&&near(p,line)>60;
-  const uu=MW/(bx.width||MW),TH=(g.live?145:110)*uu,BH=MH-($('bar').offsetHeight+18)*uu;
+  const uu=MW/(bx.width||MW),TH=(g.live||G.on||g.h?.guess?145:110)*uu,BH=MH-($('bar').offsetHeight+18)*uu;
   const fit=[...(G.zoom?[]:line),...(wide?[G.fp]:[]),...(g.gr?.g||[o])].map(q=>b0.V(q)),xs=fit.map(q=>q[0]),ys=fit.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),k=Math.min((MW-130)/Math.max(45,x1-x0),(BH-TH-95)/Math.max(45,y1-y0));
   v=G.v=view(o,th,k,(x0+x1)/2-MW/2,(y0+y1)/2,(TH+BH)/2+10);tiles(v,['h',pinKey(),o.lat,th.toFixed(4),k.toFixed(4),x0.toFixed(0),y0.toFixed(0),MH,BH.toFixed(0),TH].join());
   const u1=U()==='yd'?Y:1,[gx,gy]=v.V(o),[tx,ty]=v.V(tee),[px,py]=v.V(p),sh=r.holes[S.hole].shots.filter(x=>x.p),big=(x,y,t)=>{const w=t.length*12+22;return`<rect x="${x-w/2}" y="${y-16}" width="${w}" height="32" rx="16" fill="#0d1410d9" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+7}" text-anchor="middle" font-size="20" font-weight="700" fill="#fff" font-family="Barlow Condensed,sans-serif">${t}</text>`};
@@ -730,7 +730,7 @@ function drawGps(){
  drawMap();const set=!!(r&&G.set),ok=!!(r&&g&&G.p&&!set),w=G.wind,near5=w&&(G.p||r?.loc)&&dist(w.p,G.p||r.loc)<2e4;
  $('gpsgo').hidden=G.on;$('gpsinfo').textContent=G.msg||(r?(set?(near5?`${Math.round(w.mph)} mph wind at the course right now.`:''):G.on&&G.pos?(g?.live?`GPS accurate to about ${toU(G.pos.acc)} ${u}.`:'You’re not at this hole, so this is played from the tee.'):G.on?'Waiting for GPS. Stand in the open.':ok?'Played from the tee. Use your location when you’re on the course.':''):G.on?(G.pos?G.course?`You’re at ${G.course.name}.`:'':'Waiting for GPS. Stand in the open.'):'Turn on location to find the course you’re at.');
  $('fcb').hidden=!ok;if(ok)$('fcb').innerHTML=(g.gr?[['Back',g.b],['Middle',g.d],['Front',g.f]]:[['Middle',g.d]]).map(([a,b])=>`<div><span class="num">${toU(b)}</span><span>${a}</span></div>`).join('');
- const guess=ok&&g.h?.guess&&!g.live;$('prog').textContent=set?'':G.busy?'Loading the course map…':G.msg||(G.on&&!G.pos?'Waiting for GPS. Stand in the open.':G.on&&ok&&!g.live?'You’re not at this hole, so this is from the tee.':guess?'Best guess at this hole. If it’s wrong, tap the pin to set it.':ok&&g.live&&g.line?`${toU(dist(g.line[0],G.p))} ${u} from the tee`:'');$('prog').hidden=!$('prog').textContent;
+ const guess=ok&&g.h?.guess&&!g.live;$('prog').textContent=set?'':G.busy?'Loading the course map…':G.msg||(G.on&&!G.pos?'Waiting for GPS. Stand in the open.':G.on&&ok&&!g.live?'You’re not here, so this is from the tee.':guess?'Best guess. Wrong hole? Tap the pin.':ok&&g.live&&g.line?`${toU(dist(g.line[0],G.p))} ${u} from the tee`:'');$('prog').hidden=!$('prog').textContent;
  $('wrong').hidden=!(ok&&canSet());$('refind').hidden=!r||!r.loc||G.busy||!!G.course;$('useg').hidden=!(ok&&!G.auto);$('useg').textContent=g?.live?'Back to GPS distance':'Back to the tee';$('here').hidden=!!r||!G.course||!G.on;$('here').textContent=G.course?'Start round at '+G.course.name:'';
  $('savepin').hidden=true;$('markbox').hidden=!(G.on&&G.pos&&r&&g?.live);$('marktxt').textContent=G.mark&&G.pos?`${toU(dist(G.mark,G.pos))} ${u} from your last mark.`:'Mark where you hit from, walk to your ball, then add the shot.';
  $('gpsgo2').setAttribute('aria-pressed',G.on);$('cond').textContent=!ok?(set&&near5?`${Math.round(w.mph)} mph wind at the course right now.`:''):[LIE[G.lie]+(g.live||G.lie==='tee'?'':', assumed'),G.el?.k===pinKey()?(Math.abs(G.el.d)<1.5?'about level':`about ${toU(Math.abs(G.el.d))} ${u} ${G.el.d>0?'uphill':'downhill'}`):'reading the slope',near5?(S.mph?`${S.mph} mph wind, ${$('dialt').textContent.toLowerCase()}`:'no wind'):G.windErr?'wind not available':'getting the wind'].join(' · ');

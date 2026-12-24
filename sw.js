@@ -1,5 +1,5 @@
 // Keeps the app opening without signal: network first, saved copy as fallback.
-const C='golf-6',F=['./','index.html','manifest.json','icon.png'];
+const C='golf-7',F=['./','index.html','manifest.json','icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
