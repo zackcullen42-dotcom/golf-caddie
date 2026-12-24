@@ -178,6 +178,7 @@ video.v,canvas.v{display:block;max-width:100%;max-height:62vh;margin:auto;backgr
 </main>
 
 <nav aria-label="Sections" id="nav"></nav>
+<script src="cards.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -292,7 +293,7 @@ function drawPlay(){
  const r=round(),u=U();if(r&&S.hole>=r.holes.length)S.hole=0;gpsApply();const h=r?.holes[S.hole];
  $('prev').style.visibility=$('next').style.visibility=r?'':'hidden';$('inround').hidden=!r;$('start').hidden=!!r;
  $('t-play').classList.toggle('idle',!r);$('hname').textContent=r?'Hole '+(S.hole+1):'Ready to play?';
- $('hsub').textContent=r?`Par ${h.par}${h.si?' · index '+h.si:''}${h.m?' · '+toU(h.m)+' '+(u==='yd'?'yards':'metres'):' · add the length below'}`:'Pick your course below and start your round';
+ $('hsub').textContent=r?`Par ${h.par}${h.si?' · index '+h.si:''}${h.m?' · '+toU(h.m)+' '+(u==='yd'?'yards':'metres')+(h.am||h.um?'':h.c?' on the card':''):' · add the length below'}`:'Pick your course below and start your round';
  setV('left',toU(S.left));$('ulabel').textContent=u==='yd'?'yards':'metres';for(const i of['u2','u3'])$(i).textContent=u;
  setV('wmph',S.mph);$('lie').value=S.lie;$('elev').value=S.elev;holeSvg(h?.m||(S.left<200?S.left*1.6:S.left));
  $('dial').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',S.mph>0&&i===S.dir));
@@ -302,7 +303,7 @@ function drawPlay(){
  else{$('rclub').textContent=q.part&&q.pl<25*Y?'Chip it':q.club.name;
   $('rplays').textContent=`Plays like ${toU(q.pl)} ${u}. `+(q.rest?`Full swing, leaving about ${toU(q.rest)}.`:q.part?(q.pl<25*Y?'Land it on the green and let it run.':`About a ${Math.round(q.part*20)*5}% swing.`):`Your ${q.club.name} goes ${toU(q.club.m)}.`);
   $('rwhy').textContent=[q.drift>2*Y?`Aim about ${toU(q.drift)} ${u} ${q.side} for the wind.`:'',!r&&q.alt?`Next closest: ${q.alt.name}, ${toU(q.alt.m)}.`:'',q.club.n||r?'':'Based on a starting guess. Log this club to make it yours.'].filter(Boolean).join(' ')}
- if(G.set&&r){$('rclub').textContent=`Where’s hole ${S.hole+1}?`;$('rplays').textContent=G.set.tee?'Now tap the middle of the green.':`Tap its tee${holesOf().length?', or a white line':''}, then its green.`;$('rwhy').textContent='Drag to move and pinch to zoom. It’s saved for next time.'}else if(G.aimD)$('rplays').textContent=`${toU(G.aimD)} ${u} to your aim, plays like ${toU(q.pl)}.`;if(!G.set&&G.lie==='green'){$('rclub').textContent='Putter';$('rplays').textContent=`${toU(S.left)} ${u} to the middle of the green.`;$('rwhy').textContent=''}const sc=$('sclub');if(document.activeElement!==sc){const v=sc.value,k=S.rk===q.club?.id;sc.innerHTML=bag().map(c=>`<option value="${c.id}">${c.name}</option>`).join('');sc.value=k&&v?v:(q.club?.id||'');S.rk=q.club?.id}
+ if(G.set&&r){$('rclub').textContent=h.m&&!G.set.tee?`${toU(h.m)} ${u} on the card`:`Where’s hole ${S.hole+1}?`;$('rplays').textContent=G.set.tee?'Now tap the middle of the green.':`Tap its tee${holesOf().length?', or a white line':''}, then its green.`;$('rwhy').textContent='Drag to move and pinch to zoom. It’s saved for next time.'}else if(G.aimD)$('rplays').textContent=`${toU(G.aimD)} ${u} to your aim, plays like ${toU(q.pl)}.`;if(!G.set&&G.lie==='green'){$('rclub').textContent='Putter';$('rplays').textContent=`${toU(S.left)} ${u} to the middle of the green.`;$('rwhy').textContent=''}const sc=$('sclub');if(document.activeElement!==sc){const v=sc.value,k=S.rk===q.club?.id;sc.innerHTML=bag().map(c=>`<option value="${c.id}">${c.name}</option>`).join('');sc.value=k&&v?v:(q.club?.id||'');S.rk=q.club?.id}
  if(r){
   $('sdist').placeholder=toU(bag().find(c=>c.id===sc.value)?.m||0);
   $('shots').textContent=h.shots.length?'This hole: '+h.shots.map(s=>`${cn(s.club)} ${toU(s.m)}`).join(', '):'Each shot adds a stroke and works out what is left.';
@@ -335,7 +336,7 @@ const bump=(k,d)=>saveHole(h=>{h[k]=Math.max(0,Math.min(20,(h[k]||0)+d));if((h.p
 $('st-').onclick=()=>bump('strokes',-1);$('st+').onclick=()=>bump('strokes',1);$('pu-').onclick=()=>bump('putts',-1);$('pu+').onclick=()=>bump('putts',1);
 $('fwy').onchange=e=>saveHole(h=>h.fw=e.target.value);
 $('epar').onchange=e=>saveHole(h=>h.par=Math.round(num(e.target.value,3,6,h.par)));$('esi').onchange=e=>saveHole(h=>h.si=Math.round(num(e.target.value,1,18,0)));
-$('elen').onchange=e=>{const v=num(e.target.value,30,700);if(v){if(!round().holes[S.hole].shots.length)S.left=toM(v);saveHole(h=>{h.m=toM(v);if(!h.shots.length)h.left=h.m})}};
+$('elen').onchange=e=>{const v=num(e.target.value,30,700);if(v){if(!round().holes[S.hole].shots.length)S.left=toM(v);saveHole(h=>{h.m=toM(v);h.um=1;if(!h.shots.length)h.left=h.m})}};
 $('card').onclick=e=>{const t=e.target.closest('tr');if(t){goHole(+t.dataset.i);scrollTo(0,0)}};
 const newRound=(holes,x)=>{put(uid('r'),{k:'round',at:Date.now(),done:false,index:index()?.v??null,players:mates.splice(0),...rated(x?.course||$('course').value.trim()),course:$('course').value.trim(),holes:holes.map(h=>({par:4,si:0,m:0,strokes:0,putts:0,fw:'',shots:[],...h})),...x});goHole(0);scrollTo(0,0)};
 
@@ -628,7 +629,8 @@ async function slope(){const g=G.geo;if(!g||!G.p||!round())return;const k=pinKey
  try{const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${p.lat.toFixed(4)},${g.c.lat.toFixed(4)}&longitude=${p.lon.toFixed(4)},${g.c.lon.toFixed(4)}`),e=(await r.json()).elevation;if(!r.ok||!isFinite(e?.[0])||!isFinite(e?.[1]))throw 0;G.el={k,p,d:Math.max(-30,Math.min(30,e[1]-e[0]))};drawPlay()}catch{}}
 async function liveWind(){const at=G.p||round()?.loc||(G.on&&G.pos);if(!at)return;if(G.wind&&Date.now()-G.wind.at<6e5&&dist(at,G.wind.p)<5000)return;if(G.windTry&&Date.now()-G.windTry.t<3e4&&dist(at,G.windTry.p)<5000)return;const p={lat:at.lat,lon:at.lon};G.windTry={t:Date.now(),p};
  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m&wind_speed_unit=mph`),c=(await r.json()).current;if(!r.ok||!isFinite(c.wind_speed_10m))throw 0;G.wind={mph:c.wind_speed_10m,from:c.wind_direction_10m,gust:c.wind_gusts_10m,temp:c.temperature_2m,at:Date.now(),p};G.windErr=false}catch{G.windErr=true}drawPlay()}
-const holesOf=n=>(G.course?.els||[]).filter(e=>e.t==='hole'&&(!n||e.n===n)).sort((a,b)=>G.pos?near(G.pos,a.g)-near(G.pos,b.g):0);
+const card=()=>(window.GOLF_CARDS||{})[cname()];
+const holesOf=n=>[...(G.course?.els||[]),...((window.GOLF_EXTRA||{})[G.course?.name]||[])].filter(e=>e.t==='hole'&&(!n||e.n===n)).sort((a,b)=>G.pos?near(G.pos,a.g)-near(G.pos,b.g):0);
 const greens=()=>(G.course?.els||[]).filter(e=>e.t==='green').map(e=>({...e,c:mid(e.g)}));
 const pinKey=()=>(round()?.course||G.course?.name||'course')+'#'+(S.hole+1);
 const cl=(p,gs)=>gs.map(x=>({...x,d:dist(p,x.c)})).sort((a,b)=>a.d-b.d)[0];
@@ -637,17 +639,23 @@ function orient(line,gs){const a=cl(line[0],gs),b=cl(line[line.length-1],gs);ret
 function options(){const gs=greens(),L=ls('golf-links')||{},pre=pinKey().split('#')[0]+'#',used=new Set(Object.entries(L).filter(([k])=>k.startsWith(pre)&&k!==pinKey()).map(e=>e[1])),sh=round()?.holes[S.hole].shots.length;
  return holesOf().filter(h=>!h.n&&!used.has(h.id)&&plen(h.g)>50).map(h=>({h,d:sh?near(G.pos,h.g):dist(G.pos,orient(h.g,gs).line[0])})).sort((a,b)=>a.d-b.d)}
 const keep=(k,v)=>ls(k,{...(ls(k)||{}),[pinKey()]:v}),cname=()=>round()?.course||G.course?.name||'course';
+// Work out unnumbered holes from the scorecard's lengths and the walk from each green to the next tee.
+function matched(){const c=card(),k=G.course&&G.course.name+G.course.at;if(!c||!k||!window.matchHoles)return{ids:[]};if(G.mk===k)return G.mm;G.mk=k;const gs=greens(),L=holesOf().filter(h=>plen(h.g)>50);
+ if(L.length<c.l.length*.4||L.filter(h=>h.n).length>=8)return G.mm={ids:[]};
+ const m=window.matchHoles(L.map(h=>{const l=orient(h.g,gs).line;return{id:h.id,a:l[0],b:l.at(-1),len:plen(l)}}),c),miss=m.ids.filter(x=>!x).length;return G.mm={ids:m.cost<.9?m.ids:[],u:m.u,sure:m.cost<=.58&&miss<=3}}
+const cardLen=i=>{const c=card();if(!c)return 0;const u=c.u==='m'?1:c.u==='yd'?Y:matched().u||(c.l.length===18&&c.l.reduce((a,b)=>a+b,0)>6300?Y:1);return(c.l[i]||0)*u};
 // Numbered on the map, set by you, or else the nearest unused tee to the previous green.
-function chain(n){const L=ls('golf-links')||{},O=ls('golf-lines')||{},hs=holesOf(),gs=greens(),c=cname()+'#',used=new Set(Object.entries(L).filter(([k])=>k.startsWith(c)).map(e=>e[1]));let prev=null,out=null;
+function chain(n){const L=ls('golf-links')||{},O=ls('golf-lines')||{},hs=holesOf(),gs=greens(),c=cname()+'#',used=new Set(Object.entries(L).filter(([k])=>k.startsWith(c)).map(e=>e[1]));let prev=null,out=null;const M=matched();
  for(let i=1;i<=n;i++){const o=O[c+i];let h=o?{id:'own'+o[0].lat+o[1].lon,n:0,par:0,g:o,own:1}:hs.find(x=>L[c+i]&&x.id===L[c+i])||(holesOf(i)[0]??null);
+  if(!h&&M.ids[i-1]&&!used.has(M.ids[i-1])){const x=hs.find(x=>x.id===M.ids[i-1]);if(x){h={...x,...(M.sure?{mt:1}:{guess:1})};used.add(x.id)}}
   if(!h&&prev){const b=hs.filter(x=>!x.n&&!used.has(x.id)&&plen(x.g)>50).map(x=>({x,d:dist(prev,orient(x.g,gs).line[0])})).sort((p,q)=>p.d-q.d)[0];if(b&&b.d<320){h={...b.x,guess:1};used.add(b.x.id)}}
   prev=h?(h.own?h.g[1]:orient(h.g,gs).line.at(-1)):null;out=h}return out}
 function pickHole(n){const h=chain(n);if(!round()||!G.on||!G.pos||(h&&!h.guess))return h;const o=options()[0];return o&&o.d<45&&!round().holes[S.hole].shots.length?o.h:h||(o&&o.d<900?o.h:null)}
 const link=id=>ls('golf-links',{...(ls('golf-links')||{}),[pinKey()]:id});
-const known=h=>h.n||h.own||h.guess||(ls('golf-links')||{})[pinKey()];
+const known=h=>h.n||h.own||h.guess||h.mt||(ls('golf-links')||{})[pinKey()];
 function settle(){const r=round(),g=G.geo;if(!r||!g?.line||!g.h)return;const h=r.holes[S.hole];
  if(g.live&&!g.h.n&&!g.h.own&&!(ls('golf-links')||{})[pinKey()]&&!h.shots.length&&G.pos.acc<35&&dist(G.pos,g.line[0])<45)link(g.h.id);
- if((!h.m||h.am&&h.am!==g.h.id)&&known(g.h)){const m=plen(g.line);if(!h.shots.length)S.left=m;saveHole(x=>{x.m=m;x.am=g.h.id;x.par=g.h.par>=3&&g.h.par<=6?g.h.par:m<225?3:m>430?5:4;if(!x.shots.length)x.left=m})}}
+ if(!h.um&&h.am!==g.h.id&&known(g.h)){const m=plen(g.line);if(!h.shots.length)S.left=m;saveHole(x=>{x.m=m;x.am=g.h.id;x.par=g.h.par>=3&&g.h.par<=6?g.h.par:x.c?x.par:m<225?3:m>430?5:4;if(!x.shots.length)x.left=m})}}
 function geo(n){
  const h=pickHole(n),gs=greens();let line=h?.g,gr=null;if(line){if(h.own){const b=cl(line[1],gs);if(b?.d<30)gr=b}else({line,gr}=orient(line,gs))}
  const pin=(ls('golf-pins')||{})[pinKey()];const c=gr?.c||(n&&pin)||(line&&line[line.length-1]);return c?{c,gr,line,h,pin:!gr&&!!pin}:null}
@@ -747,9 +755,14 @@ $('useg').onclick=()=>{G.auto=true;const h=round()?.holes[S.hole];if(!G.geo?.liv
 $('wrong').onclick=()=>{G.set={k:pinKey()};G.pt=null;drawPlay()};
 $('markme').onclick=()=>{G.mark={...G.pos};drawPlay();toast('Spot marked.')};
 $('savepin').onclick=()=>{ls('golf-pins',{...(ls('golf-pins')||{}),[pinKey()]:{lat:G.pos.lat,lon:G.pos.lon}});draw();toast('Green saved for next time.')};
-function startCourse(loc){const mx=Math.max(0,...holesOf().map(h=>h.n)),nn=new Set(holesOf().filter(h=>h.n).map(h=>h.n)).size,n=nn>=8?(mx<=9?9:18):+$('nh').value,gs=greens(),hs=[...Array(n)].map((_,i)=>{const h=holesOf(i+1)[0];return h?{par:h.par>=3&&h.par<=6?h.par:4,si:h.si>0&&h.si<=18?h.si:0,m:plen(h.g)}:{}});
- let st=0,bd=400;if(G.pos)hs.forEach((_,i)=>{const h=holesOf(i+1)[0];if(h){const d=dist(G.pos,orient(h.g,gs).line[0]);if(d<bd){bd=d;st=i}}});G.auto=true;
- newRound(hs,{course:G.course.name,loc,note:mx?'Pars and lengths come from OpenStreetMap, so check them against the course card.':holesOf().length?'Pars are guessed from each hole’s length as you reach it. Check them against the course card.':''});goHole(st)}
+function startCourse(loc){const c=card0(G.course.name),gs=greens(),mx=Math.max(0,...holesOf().map(h=>h.n)),nn=new Set(holesOf().filter(h=>h.n).map(h=>h.n)).size,n=c?(c.l.length===9&&+$('nh').value===9||mx<=9&&c.l.length===9?9:Math.max(c.l.length,nn>=8&&mx>9?18:0)):nn>=8?(mx<=9?9:18):+$('nh').value;
+ G.auto=true;newRound([...Array(n)].map(()=>({})),{course:G.course.name,loc});
+ // measure every hole that can be found, then fall back to the card
+ const r=round(),{id,...o}=structuredClone(r);let some=0;o.holes.forEach((h,i)=>{const cl0=cardLen(i),x=chain(i+1);if(c&&c.par[i]){h.par=c.par[i];h.si=c.si[i];h.c=cl0;h.m=cl0;h.left=cl0}
+  if(x&&(x.n||x.own||x.mt||x.guess)){h.m=h.left=plen(x.own?x.g:orient(x.g,gs).line);h.am=x.id;some++;if(x.par>=3&&x.par<=6)h.par=x.par;else if(!h.c)h.par=h.m<225?3:h.m>430?5:4;if(x.si>0&&x.si<=18)h.si=x.si}});
+ o.note=some?`${some} of ${n} lengths are measured from the map.${some<n&&c?' The rest are from the scorecard.':''} Pars${c?' and index come from a scorecard found online':' may be worked out from length'}, so check them at the club.`:c?'Lengths are from a scorecard found online until you set each hole.':'';put(id,o);
+ let st=0,bd=400;if(G.pos)for(let i=0;i<n;i++){const h=holesOf(i+1)[0];if(h){const d=dist(G.pos,orient(h.g,gs).line[0]);if(d<bd){bd=d;st=i}}}goHole(st)}
+const card0=n=>(window.GOLF_CARDS||{})[n];
 const centre=()=>({lat:(G.course.bb.minlat+G.course.bb.maxlat)/2,lon:(G.course.bb.minlon+G.course.bb.maxlon)/2});
 $('here').onclick=()=>startCourse(centre());
 /* course list: closest first, from you or from Bray */
@@ -765,7 +778,7 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cwrap'))shut(
 $('blank').onclick=async()=>{const t=$('course').value.trim();chosen=chosen||LOCAL.find(c=>bare(c.name)===bare(t))||null;
  if(!chosen){newRound([...Array(+$('nh').value)].map(()=>({})));return}
  const b=$('blank'),c=chosen,loc={lat:c.lat,lon:c.lon};b.disabled=true;$('lookout').textContent='Loading the course map…';await findCourse(false,loc);b.disabled=false;$('lookout').textContent='';
- if(G.course&&inside(loc,G.course.bb,400))startCourse(loc);else newRound([...Array(+$('nh').value)].map(()=>({})),{course:c.name,loc});chosen=null;$('course').value=''};
+ if(G.course&&inside(loc,G.course.bb,400))startCourse(loc);else{const k=card0(c.name),yd=k&&(k.u==='yd'||k.u==='?'&&k.l.length===18&&k.l.reduce((a,b)=>a+b,0)>6300)?Y:1;newRound(k?k.l.map((l,i)=>({par:k.par[i],si:k.si[i],m:l*yd,c:l*yd,left:l*yd})):[...Array(+$('nh').value)].map(()=>({})),{course:c.name,loc})}chosen=null;$('course').value=''};
 $('backup').onclick=()=>dl.save({filename:'golf-backup.json',data:new Blob([JSON.stringify({golf:1,data:[...D],pins:ls('golf-pins')||{}})],{type:'application/json'})}).catch(()=>{});
 $('restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';try{const j=JSON.parse(await f.text());if(j.golf!==1||!Array.isArray(j.data))throw 0;for(const [i,o] of j.data)if(o&&typeof o==='object')put(String(i),o);ls('golf-pins',{...(ls('golf-pins')||{}),...j.pins});draw();toast('Backup restored.')}catch{toast('That isn’t a backup from this app.')}};
 /* ---------- swing check outside Claude: share sheet, or the owner's own API key ---------- */
