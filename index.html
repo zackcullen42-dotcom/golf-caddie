@@ -113,20 +113,21 @@ video.v,canvas.v{display:block;max-width:100%;max-height:62vh;margin:auto;backgr
 .marks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.marks button{padding:6px 2px;font-size:14px;line-height:1.2}.marks button.set{background:var(--sand)}
 .strip{display:flex;gap:6px;overflow-x:auto}.strip img{height:130px;border-radius:6px;flex:none}
 .pick{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 16px;border-radius:8px;border:1px solid var(--act);font-weight:600;cursor:pointer;position:relative;overflow:hidden}.pick.go{background:var(--act);color:var(--acttx)}.pick input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}.pick:focus-within{outline:3px solid var(--red);outline-offset:2px}
-.fault{border-top:1px solid var(--line);padding:14px 0}.fault dt{font-weight:600;margin-top:6px}.fault dd{margin:0}
+.ck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;border-top:1px solid var(--line);padding:10px 0}.ck .sm{grid-column:1/-1}.ck .ok{font-weight:600;color:var(--act)}.ck .no{font-weight:600;color:var(--red)}#cpics figure{margin:0;flex:none;text-align:center;font-size:14px}#cpics canvas{height:170px;width:auto;border-radius:6px;display:block}#cres .one{margin:0 0 12px}.fault{border-top:1px solid var(--line);padding:14px 0}.fault dt{font-weight:600;margin-top:6px}.fault dd{margin:0}
 .one{background:var(--sand);padding:14px;border-radius:10px}
 .sw{width:44px;height:44px;border-radius:50%;padding:0;border:3px solid var(--line)}.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
 #tc{touch-action:manipulation;cursor:crosshair}
 </style>
 <section class="stack"><h1>Swing</h1>
- <div class="seg"><button id="m-check" aria-pressed="true">Swing check</button><button id="m-trace" aria-pressed="false">Shot tracer</button></div></section>
-<div id="p-check"><section class="stack" style="padding-top:0">
+ <div class="seg"><button id="m-coach" aria-pressed="true">Coach</button><button id="m-check" aria-pressed="false">Ask Claude</button><button id="m-trace" aria-pressed="false">Shot tracer</button></div></section>
+<div id="p-coach"><section class="stack" style="padding-top:0"><p style="margin:0" id="cintro">Prop your phone up, pick one thing to work on and swing. It watches every swing and tells you out loud how it went, so you never walk back to the phone.</p><div id="cset" class="stack"><div class="two"><label>Phone is<select id="cviewsel"><option value="Down the line">Behind you</option><option value="Face on">Facing you</option></select></label><label>Work on<select id="cfocus"></select></label></div><p class="sm" id="cwhat" style="margin:0"></p><div class="row"><button id="cvoice" aria-pressed="true">Voice on</button><button id="cflip">Back camera</button></div></div><div class="row"><button class="go" id="cgo">Start practice</button><button class="go" id="cstop" hidden>Stop</button><label class="pick" id="clibl">Check a video<input id="clib" type="file" accept="video/*"></label></div><p id="clive" role="status" style="margin:0;font-weight:600;font-size:20px;line-height:1.3"></p><div id="cbox" hidden><video id="cvid" playsinline muted style="position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none"></video><canvas id="cview" class="v" role="img" aria-label="Live camera view with your body tracked"></canvas></div><details><summary>Setting up your phone</summary><ul><li>Prop it upright at hand height, 3 to 4 metres away, with your head and feet both in the picture.</li><li><b>Down the line:</b> behind you, pointing along your toes toward the target.</li><li><b>Face on:</b> straight in front of your chest.</li><li>Turn the volume up or wear earphones. It works with or without a ball.</li><li>Nobody else should stand in the picture.</li></ul></details></section><section id="cres" class="alt" hidden></section><section><h2>Practice sessions</h2><div id="chist"></div><p class="sm" style="margin-top:12px">It tracks your body, not the club, so it can’t judge swing plane or club face. The ranges are general guides, not a lesson. The video stays on your phone.</p></section></div>
+<div id="p-check" hidden><section class="stack" style="padding-top:0">
  <p id="noai" class="sm" hidden>This gets your swing frames ready, then opens them in your Claude app for the verdict.</p>
  <div class="row"><label class="pick go">Record swing<input id="vrec" type="file" accept="video/*" capture="environment"></label><label class="pick">Choose a video<input id="vlib" type="file" accept="video/*"></label></div>
- <details><summary>How to film it</summary><ul><li>Prop the phone at hand height, about 3 to 4 metres away, with your whole body and club in frame.</li><li><b>Down the line:</b> behind you, camera pointing along your hands toward the target.</li><li><b>Face on:</b> straight in front of your chest.</li><li>Slow motion in bright light gives the clearest result.</li></ul></details>
+ <details><summary>How to film it</summary><ul><li>Prop the phone at hand height, about 3 to 4 metres away, with your whole body and club in frame.</li><li><b>Down the line:</b> behind you, camera pointing along your hands toward the target.</li><li><b>Face on:</b> straight in front of your chest.</li><li>Film at 60 fps or in slow motion, in bright light, for the clearest result.</li></ul></details>
  <div id="vwrap" class="stack" hidden>
   <video id="v" class="v" playsinline muted controls preload="auto"></video>
-  <p class="sm" style="margin:0">Pause at each moment and tap its button. Marking the top and impact makes the check more accurate.</p>
+  <p class="sm" style="margin:0">The app finds these moments for you. To change one, pause the video there and tap its button.</p>
   <div class="marks" id="marks"></div>
   <div class="two"><label>Filmed from<select id="view"><option>Down the line</option><option>Face on</option></select></label><label>Club<select id="vclub"></select></label></div>
   <label>Usual miss<select id="miss"><option>Not sure</option><option>Slice</option><option>Hook</option><option>Pull</option><option>Push</option><option>Thin or topped</option><option>Fat or heavy</option><option>Shank</option></select></label>
@@ -136,8 +137,10 @@ video.v,canvas.v{display:block;max-width:100%;max-height:62vh;margin:auto;backgr
  <section id="result" class="alt" hidden></section>
  <section><h2>Past swing checks</h2><div id="swings"></div></section></div>
 <div id="p-trace" hidden><section class="stack" style="padding-top:0">
- <p style="margin:0">Film from behind the ball with the phone propped up and still. The app looks for the ball and draws its flight by itself.</p>
- <div class="row"><label class="pick go">Record shot<input id="trec" type="file" accept="video/*" capture="environment"></label><label class="pick">Choose a video<input id="tlib" type="file" accept="video/*"></label></div>
+ <p style="margin:0">Film from behind you, looking at the target, with the phone still. Keep your whole body and the ball in the picture, and leave plenty of sky. The app finds the ball and draws its flight.</p>
+ <div class="row"><button class="go" id="rgo">Record shot, 60 fps</button><label class="pick">Choose a video<input id="tlib" type="file" accept="video/*"></label></div>
+ <div id="rbox" class="stack" hidden><video id="rv" class="v" playsinline muted autoplay></video><p id="rst" role="status" style="margin:0;font-weight:600"></p><div class="row"><button class="go" id="rrec">Start recording</button><button id="rclose">Cancel</button></div></div>
+ <p id="rerr" role="status" style="margin:0"></p>
  <div id="twrap" class="stack" hidden>
   <video id="tv" playsinline muted preload="auto" style="position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
   <canvas id="tc" class="v"></canvas>
@@ -146,7 +149,7 @@ video.v,canvas.v{display:block;max-width:100%;max-height:62vh;margin:auto;backgr
   <div class="row"><button id="tplay">Play</button><button id="tb" aria-label="Back one frame">&minus;1 frame</button><button id="tf" aria-label="Forward one frame">+1 frame</button></div>
   <div class="row"><button id="tauto">Find ball again</button><button id="tundo">Undo tap</button><button id="tclear">Clear</button><span class="row" id="cols"></span></div>
   <div class="row"><button class="go" id="tmake">Make video</button><button class="go" id="tsave" hidden>Save video</button></div>
-  <p class="sm">The saved clip has no sound. If it misses the ball, tap Clear, then tap the ball yourself in 4 to 6 frames.</p>
+  <p class="sm">The saved clip has no sound. If the line is wrong, pause where you can see the ball in the air and tap it. To mark it all yourself, tap Clear, then tap the ball in 4 to 6 frames.</p>
  </div></section></div>
 </main>
 
@@ -174,11 +177,11 @@ video.v,canvas.v{display:block;max-width:100%;max-height:62vh;margin:auto;backgr
 <section style="padding-top:0"><div id="clist"></div></section>
 <section class="alt stack"><h2>Settings</h2><div class="two"><label>Units<select id="unit"><option value="yd">Yards</option><option value="m">Metres</option></select></label><label>I play<select id="hand"><option value="R">Right-handed</option><option value="L">Left-handed</option></select></label></div><label class="row" style="display:flex"><input id="autoh" type="checkbox" style="width:24px;min-height:24px;margin:0">Work out my handicap from saved scorecards</label><label>Handicap to use until then<input id="hcp" type="number" inputmode="numeric" min="0" max="54"></label></section>
 <section class="stack"><h2>Swing checks inside the app</h2><p style="margin:0">Optional. With your own Claude API key, the verdict appears right here. API use is paid for separately from a Claude plan.</p><label>Claude API key<input id="apikey" type="password" autocomplete="off" spellcheck="false"></label><div class="row"><button id="keysave">Save key</button><button id="keydel" hidden>Remove key</button></div><p class="sm" id="keyst" role="status"></p><p class="sm">The key stays in this browser and is sent only to Anthropic. Set a low spending limit on it, and never save it on a shared phone.</p></section>
-<section class="stack"><h2>Your data</h2><p style="margin:0">Everything is saved on this phone only. Back it up now and then, because clearing your browser wipes it.</p><div class="row"><button id="backup">Back up</button><label class="pick">Restore<input id="restore" type="file" accept=".json,application/json"></label></div><p class="sm">When you use your location, your position goes to OpenStreetMap’s Overpass service to find the course, and to Open-Meteo for the wind and slope. The satellite pictures come from Esri, which sees which area you’re viewing. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Weather by <a href="https://open-meteo.com/">Open-Meteo</a>.</p></section>
+<section class="stack"><h2>Your data</h2><p style="margin:0">Everything is saved on this phone only. Back it up now and then, because clearing your browser wipes it.</p><div class="row"><button id="backup">Back up</button><label class="pick">Restore<input id="restore" type="file" accept=".json,application/json"></label></div><p class="sm">When you use your location, your position goes to OpenStreetMap’s Overpass service to find the course, and to Open-Meteo for the wind and slope. The satellite pictures come from Esri, which sees which area you’re viewing. Swing coaching and ball tracing run on your phone, and those videos aren’t uploaded. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Weather by <a href="https://open-meteo.com/">Open-Meteo</a>.</p></section>
 </main>
 
 <nav aria-label="Sections" id="nav"></nav>
-<script src="cards.js"></script>
+<script src="cards.js"></script><script src="swing-lib.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -402,8 +405,8 @@ setInterval(()=>{if(!won)return;wl=Math.ceil((wend-Date.now())/1000);if(wl<=0)wg
 const v=$('v'),MK=['Start','Top','Impact','Finish'];let mk={},ctl,vurl;
 const seek=(el,t)=>new Promise(r=>{let d=false;const f=()=>{if(d)return;d=true;clearTimeout(k);el.removeEventListener('seeked',f);r()},k=setTimeout(f,4000);el.addEventListener('seeked',f);el.currentTime=Math.min(t,Math.max(0,(el.duration||t)-.02))});
 const drawMarks=()=>$('marks').innerHTML=MK.map(m=>`<button data-m="${m}" class="${mk[m]!=null?'set':''}">${m}<br>${mk[m]!=null?mk[m].toFixed(2)+'s':'Mark'}</button>`).join('');
-$('marks').onclick=e=>{const b=e.target.closest('button');if(b){v.pause();mk[b.dataset.m]=v.currentTime;drawMarks()}};
-function loadV(e){const f=e.target.files[0];e.target.value='';if(!f)return;if(vurl)URL.revokeObjectURL(vurl);v.src=vurl=URL.createObjectURL(f);mk={};drawMarks();$('vwrap').hidden=false;$('strip').innerHTML='';$('cstat').textContent='';$('result').hidden=true;v.load()}
+$('marks').onclick=e=>{mrun++;const b=e.target.closest('button');if(b){v.pause();mk[b.dataset.m]=v.currentTime;drawMarks()}};
+function loadV(e){const f=e.target.files[0];e.target.value='';if(!f)return;if(vurl)URL.revokeObjectURL(vurl);v.src=vurl=URL.createObjectURL(f);mk={};drawMarks();$('vwrap').hidden=false;$('strip').innerHTML='';$('cstat').textContent='';$('result').hidden=true;v.load();v.addEventListener('loadeddata',()=>setTimeout(autoMarks,200),{once:true})}
 $('vrec').onchange=$('vlib').onchange=loadV;v.onerror=()=>{if(v.src)$('cstat').textContent='This browser can’t open that video. Try an MP4 or MOV from your camera.'};
 function times(){const s=mk.Start??0,f=mk.Finish??(v.duration||0),t=mk.Top,i=mk.Impact,mix=(a,b,n)=>[...Array(n)].map((_,k)=>a+(b-a)*(k+1)/(n+1));
  if(!(f>s))return null;if(t>s&&i>t&&f>i)return[[s,'address'],...mix(s,t,2).map(x=>[x,'backswing']),[t,'top'],...mix(t,i,3).map(x=>[x,'downswing']),[i,'impact'],...mix(i,f,3).map(x=>[x,'follow through']),[f,'finish']];
@@ -413,7 +416,7 @@ function showRes(o){const el=$('result');el.hidden=false;
 $('result').onclick=e=>{const d=e.target.dataset.dr;if(d){openDrill=d;$('psearch').value='';drawPractice();go('practice');document.querySelector(`[data-p="${d}"]`)?.scrollIntoView()}};
 $('check').onclick=async()=>{const st=$('cstat');if(!lim?.images){st.textContent='Swing checks need Claude, and it isn’t available here. Open this page in the Claude app while signed in.';return}
  const ts=times();if(!ts){st.textContent='The finish mark must come after the start mark.';return}
- $('sharebox').hidden=true;$('check').disabled=true;st.textContent='Pulling out frames…';
+ mrun++;$('sharebox').hidden=true;$('check').disabled=true;st.textContent='Pulling out frames…';
  try{try{await v.play();v.pause()}catch{}
   const cv=document.createElement('canvas'),k=Math.min(1,900/Math.max(v.videoWidth,v.videoHeight));if(!v.videoWidth)throw{code:'image_rejected'};
   const per=Math.ceil(ts.length/lim.images.maxCount),w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k),imgs=[];
@@ -434,73 +437,171 @@ Reply with only JSON: {"usable":true,"problem":"","summary":"2 sentences","good"
 $('stop').onclick=()=>ctl?.abort();
 function drawSwings(){const s=all('swing');$('swings').innerHTML=s.length?s.map(x=>`<div class="item row"><button class="link" data-so="${esc(x.id)}" style="flex:1;text-align:left;text-decoration:none">${new Date(x.at).toLocaleDateString()}, ${esc(cn(x.club))}<br><span class="sm">${esc(x.res.one_thing)}</span></button><button data-sx="${esc(x.id)}">Delete</button></div>`).join(''):'<p class="sm">Your results are kept here so you can see what changes. Videos stay on your phone.</p>'}
 $('swings').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.so){showRes(D.get(b.dataset.so));$('result').scrollIntoView()}if(b.dataset.sx){const i=b.dataset.sx,o=D.get(i);del(i);drawSwings();toast('Swing check deleted.',()=>put(i,o))}};
-for(const m of['check','trace'])$('m-'+m).onclick=()=>{for(const x of['check','trace']){$('m-'+x).setAttribute('aria-pressed',x===m);$('p-'+x).hidden=x!==m}v.pause();tv.pause()};
+for(const m of['coach','check','trace'])$('m-'+m).onclick=()=>{coachStop();recClose();for(const x of['coach','check','trace']){$('m-'+x).setAttribute('aria-pressed',x===m);$('p-'+x).hidden=x!==m}v.pause();tv.pause()};
+/* ---------- body tracking, loaded only when it's needed ---------- */
+let poseLm=null,poseTs=1;
+async function loadPose(){if(poseLm)return poseLm;try{const V=await import('./pose/vision.mjs'),fs=await V.FilesetResolver.forVisionTasks('./pose'),mk=d=>V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'./pose/pose.task',delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.4,minTrackingConfidence:.4});
+  try{poseLm=await mk('GPU');const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').fillRect(0,0,64,64);poseLm.detectForVideo(c,poseTs+=33)}catch(e){console.warn(e);poseLm=await mk('CPU')}return poseLm}catch(e){console.warn(e);throw{code:'pose'}}}
+const poseAtNow=(src,ts)=>{const r=poseLm.detectForVideo(src,ts),p=r.landmarks[0];return p?p.map(q=>[q.x,q.y,q.z,q.visibility]):null};
+async function poseRun(el,lm,a,b,fps,say,dead){const P=[],n=Math.max(1,Math.floor((b-a)*fps));for(let i=0;i<=n;i++){const t=a+i/fps+.001;await seek(el,t);if(dead?.())return P;P.push({t,p:poseAtNow(el,poseTs+=Math.round(1000/fps))});if(i%4===0){say?.(i/n);await nap()}}return P}
+/* ---------- swing coach ---------- */
+const pc=x=>Math.abs(x).toFixed(0)+'%';
+// id, name, views, [low, high], what it is, how it's said when out (value, too low?), said when fine
+const CK=[
+ ['hips','Hip depth','D',[-99,4],'Whether your hips stay back or move toward the ball by impact.',()=>'Hips moved toward the ball. Feel your backside stay on a wall.','Hips stayed back.',m=>m.hips>0?`${pc(m.hips)} toward the ball`:`${pc(m.hips)} back`,'iron'],
+ ['stand','Staying in posture','D',[-12,8],'Whether you stand up out of your forward bend before impact.',(v,lo)=>lo?'You dipped down. Keep your chest at the same height.':'You stood up through the ball. Keep your chest over it.','You held your posture.',m=>m.stand>0?`${m.stand.toFixed(0)}° more upright`:`${(-m.stand).toFixed(0)}° more bent`,'iron'],
+ ['headUp','Head height','DF',[-10,2.5],'Whether your head rises or drops by impact.',(v,lo)=>lo?'Your head dropped a lot. Stay taller.':'Your head came up. Keep it level until the ball is gone.','Head stayed level.',m=>m.headUp>0?`${pc(m.headUp)} up`:`${pc(m.headUp)} down`,'iron'],
+ ['spine','Address posture','D',[20,45],'How far you bend forward from the hips at address.',(v,lo)=>lo?'You’re standing too upright. Bend more from your hips.':'You’re bent over too far. Stand a little taller.','Good address posture.',m=>`${m.spine.toFixed(0)}° forward bend`,'iron'],
+ ['sway','Head movement back','F',[-5,7],'How far your head drifts off the ball in the backswing.',(v,lo)=>lo?'Your head moved toward the target going back. Stay behind the ball.':'Your head drifted off the ball. Turn, don’t slide.','Head stayed centred.',m=>m.sway>0?`${pc(m.sway)} away from target`:`${pc(m.sway)} toward target`,'driver'],
+ ['leadHip','Weight onto the lead side','F',[3,16],'How far your lead hip has moved toward the target by impact.',(v,lo)=>lo?'Not enough weight forward. Push onto your lead foot sooner.':'Hips slid too far forward. Turn them open instead.','Good move onto your lead side.',m=>`${pc(m.leadHip)} ${m.leadHip>0?'toward':'away from'} target`,'iron'],
+ ['hipSway','Hip sway','F',[-9,6],'How far your hips slide away from the target in the backswing.',(v,lo)=>lo?'Hips slid toward the target going back. Load into your trail hip.':'Your hips swayed back. Turn around your trail leg.','Hips turned well.',m=>m.hipSway>0?`${pc(m.hipSway)} away from target`:`${pc(m.hipSway)} toward target`,'driver'],
+ ['tempo','Tempo','DF',[2,4.2],'Backswing time compared with downswing time. Good players are around 3 to 1.',(v,lo)=>lo?'Quick from the top or rushed going back. Take your backswing slower.':'Long, slow backswing. Keep it moving.','Good tempo.',m=>`${m.tempo.toFixed(1)} to 1`,'iron']];
+const ckFor=view=>CK.filter(c=>c[2].includes(view==='Face on'?'F':'D')),ckIn=(c,m)=>m[c[0]]>=c[3][0]&&m[c[0]]<=c[3][1];
+const COA={on:false,buf:[],pics:[],last:0,n:0,vals:[],id:null,voice:true,cam:'environment',said:0};
+const cv2=$('cview'),cvx=cv2.getContext('2d'),cvid=$('cvid');
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+function bones(c,p,w,h,col='#a6dc8b'){c.strokeStyle=col;c.lineCap='round';c.lineWidth=Math.max(2,Math.max(w,h)/170);c.beginPath();for(const[a,b]of BONES){if(p[a][3]<.3||p[b][3]<.3)continue;c.moveTo(p[a][0]*w,p[a][1]*h);c.lineTo(p[b][0]*w,p[b][1]*h)}c.stroke()}
+function speak(t){if(!COA.voice||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-IE';u.rate=1.05;speechSynthesis.speak(u)}catch{}}
+const cSay=t=>$('clive').textContent=t;
+function drawFocus(){const view=$('cviewsel').value,o=ckFor(view),k=ls('golf-focus')?.[view];$('cfocus').innerHTML=o.map(c=>`<option value="${c[0]}" ${c[0]===k?'selected':''}>${c[1]}</option>`).join('');$('cwhat').textContent=CK.find(c=>c[0]===$('cfocus').value)[4]}
+$('cviewsel').onchange=drawFocus;$('cfocus').onchange=()=>{ls('golf-focus',{...(ls('golf-focus')||{}),[$('cviewsel').value]:$('cfocus').value});$('cwhat').textContent=CK.find(c=>c[0]===$('cfocus').value)[4]};
+function shot(src,p,w,h){const c=document.createElement('canvas'),k=300/Math.max(w,h);c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.drawImage(src,0,0,c.width,c.height);if(p)bones(x,p,c.width,c.height);return c}
+function report(m,view,pics,focus){ // one swing, all its checks
+ const cs=ckFor(view),out=cs.filter(c=>!ckIn(c,m)),f=focus&&CK.find(c=>c[0]===focus),first=f&&!ckIn(f,m)?f:out[0];
+ $('cres').hidden=false;$('cres').innerHTML=`<h2>${f?'Last swing':'Your swing'}, ${view.toLowerCase()}</h2><p class="one">${first?`<b>Work on this:</b> ${esc(first[5](m[first[0]],m[first[0]]<first[3][0]))}`:'<b>All in range.</b> Keep doing that.'}</p><div class="strip" id="cpics"></div>${cs.map(c=>{const ok=ckIn(c,m);return`<div class="ck"><b>${c[1]}</b><span class="${ok?'ok':'no'}">${ok?'In range':'Work on it'}</span><span class="sm">${c[7](m)}</span></div>`}).join('')}${first?`<button data-dr="${first[8]}">Open ${esc(PR.find(p=>p[0]===first[8])[1].toLowerCase())} drills</button>`:''}`;
+ $('cpics').replaceChildren(...pics.map(([n,c])=>{const d=document.createElement('figure');d.append(c,Object.assign(document.createElement('figcaption'),{textContent:n}));return d}));return first}
+$('cres').onclick=e=>{const d=e.target.dataset.dr;if(d){coachStop();openDrill=d;$('psearch').value='';drawPractice();go('practice');document.querySelector(`[data-p="${d}"]`)?.scrollIntoView()}};
+function saveSwing(m,view,focus){COA.id=COA.id||uid('c');const o=D.get(COA.id)||{k:'coach',at:Date.now(),view,focus,v:[]};const vals={};for(const k in m)vals[k]=Math.round(m[k]*10)/10;put(COA.id,{...o,v:[...o.v,vals].slice(-200)});drawCoach()}
+function drawCoach(){const s=all('coach');$('chist').innerHTML=s.length?s.slice(0,20).map(x=>{const c=CK.find(c=>c[0]===x.focus)||CK[7],n=x.v.filter(m=>m[c[0]]!=null&&ckIn(c,m)).length;return`<div class="item row"><span style="flex:1">${new Date(x.at).toLocaleDateString()}, ${esc(c[1].toLowerCase())}<br><span class="sm">${n} of ${x.v.length} ${x.v.length===1?'swing':'swings'} in range, ${esc(x.view.toLowerCase())}</span></span><button data-cx="${esc(x.id)}">Delete</button></div>`}).join(''):'<p class="sm">Each practice session is saved here, so you can see if your focus is getting better.</p>'}
+$('chist').onclick=e=>{const i=e.target.dataset.cx;if(!i)return;const o=D.get(i);del(i);if(COA.id===i)COA.id=null;drawCoach();toast('Session deleted.',()=>{put(i,o);drawCoach()})};
+function gotSwing(PH,asp){
+ const view=$('cviewsel').value,focus=$('cfocus').value,c=CK.find(c=>c[0]===focus),m=measure(PH,asp,view),ok=ckIn(c,m);COA.n++;COA.vals.push(ok);
+ const near=t=>COA.pics.reduce((a,b)=>Math.abs(b.t-t)<Math.abs(a.t-t)?b:a,COA.pics[0]),pics=[['Address',PH.tA],['Top',PH.tT],['Impact',PH.tI],['Finish',PH.tF]].map(([n,t])=>{const q=near(t);const k=document.createElement('canvas');k.width=q.c.width;k.height=q.c.height;k.getContext('2d').drawImage(q.c,0,0);return[n,k]});
+ const run=COA.vals.slice().reverse().findIndex(x=>!x),st=run<0?COA.vals.length:run;
+ speak(ok?c[6]+(st>2?` That’s ${st} in a row.`:''):c[5](m[focus],m[focus]<c[3][0]));
+ cSay(`Swing ${COA.n}: ${ok?'in range':'work on it'}. ${COA.vals.filter(Boolean).length} of ${COA.n} in range. Go again when you’re ready.`);
+ report(m,view,pics,focus);saveSwing(m,view,focus)}
+async function coachStart(){
+ if(COA.on)return;try{const u=new SpeechSynthesisUtterance(' ');speechSynthesis.speak(u)}catch{} // iPhones only allow speech after a tap
+ $('cgo').disabled=true;$('cres').hidden=true;cSay('Starting the camera…');
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:COA.cam,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false});cvid.srcObject=s;await cvid.play()}catch(e){$('cgo').disabled=false;cSay(e?.name==='NotAllowedError'?'The camera is blocked. Allow it for this site in your phone’s settings, then try again.':'Couldn’t open the camera. Close other apps using it and try again.');return}
+ COA.on=true;$('cbox').hidden=false;$('cstop').hidden=false;$('cgo').hidden=true;$('cset').hidden=true;cSay('Loading body tracking. The first time is a 25 MB download…');
+ try{await loadPose()}catch{coachStop();cSay('Body tracking didn’t download. Check your signal and try again.');return}
+ if(!COA.on)return;Object.assign(COA,{buf:[],pics:[],last:0,n:0,vals:[],id:null,said:0});$('cbox').scrollIntoView({block:'start'});try{COA.lock=await navigator.wakeLock?.request('screen')}catch{}
+ cSay('Step back until all of you is in the picture.');speak('Step back until I can see all of you.');coachLoop()}
+let cSeen=0,cReady=false,cChk=0,cLastT=-1;
+function coachLoop(){if(!COA.on)return;requestAnimationFrame(coachLoop);const w=cvid.videoWidth,h=cvid.videoHeight;if(!w||cvid.currentTime===cLastT)return;cLastT=cvid.currentTime;
+ const now=performance.now(),t=now/1000;let p=null;try{p=poseAtNow(cvid,poseTs=Math.max(poseTs+1,Math.round(now)))}catch(e){console.warn(e)}
+ const k=Math.min(1,720/Math.max(w,h)),W=Math.round(w*k),H=Math.round(h*k);if(cv2.width!==W){cv2.width=W;cv2.height=H}cvx.drawImage(cvid,0,0,W,H);
+ const all4=p&&[0,15,16,27,28].every(i=>p[i][1]>-.01&&p[i][1]<1.02)&&Math.min(p[27][3],p[28][3])>.35;
+ let q=COA.pics.length<70?null:COA.pics.shift();if(!q){const c=document.createElement('canvas');q={c}}const pk=300/Math.max(w,h);q.c.width=Math.round(w*pk);q.c.height=Math.round(h*pk);const x=q.c.getContext('2d');x.drawImage(cvid,0,0,q.c.width,q.c.height);if(p)bones(x,p,q.c.width,q.c.height);q.t=t;COA.pics.push(q);
+ if(p)bones(cvx,p,W,H,all4?'#a6dc8b':'#ffb84a');COA.buf.push({t,p:all4?p:null});while(COA.buf.length&&t-COA.buf[0].t>7)COA.buf.shift();
+ cSeen=all4?cSeen+1:Math.max(0,cSeen-2);if(!cReady&&cSeen>20){cReady=true;const g=swingView(p,w/h);cSay('I can see you. Swing when you’re ready.');speak('I can see you. Swing when you’re ready.')}
+ if(cReady&&!cSeen){cReady=false;cSay('I’ve lost you. Get your whole body in the picture.')}
+ if(now-cChk>350){cChk=now;const P=COA.buf.filter(f=>f.t>COA.last);if(P.length>18){const r=phasesAt(P,w/h);if(r&&r.v>1.3&&r.up>.3&&t-r.tI>1.1){COA.last=r.tF+.2;gotSwing(r,w/h)}}}}
+function coachStop(){const was=COA.on;COA.on=false;cReady=false;cSeen=0;cvid.srcObject?.getTracks().forEach(t=>t.stop());cvid.srcObject=null;try{COA.lock?.release();speechSynthesis.cancel()}catch{}$('cbox').hidden=true;$('cstop').hidden=true;$('cgo').hidden=false;$('cgo').disabled=false;$('cset').hidden=false;if(was)cSay(COA.n?`Done. ${COA.vals.filter(Boolean).length} of ${COA.n} swings in range.`:'')}
+$('cgo').onclick=coachStart;$('cstop').onclick=coachStop;$('cvoice').onclick=()=>{COA.voice=!COA.voice;$('cvoice').textContent=COA.voice?'Voice on':'Voice off';$('cvoice').setAttribute('aria-pressed',COA.voice)};
+$('cflip').onclick=async()=>{COA.cam=COA.cam==='user'?'environment':'user';$('cflip').textContent=COA.cam==='user'?'Selfie camera':'Back camera'};
+$('nav').addEventListener('click',()=>{if(COA.on)coachStop();recClose()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&COA.on)coachStop()});
+/* the same checks on a saved video */
+let cfile=0;const cv3=document.createElement('video');cv3.muted=true;cv3.playsInline=true;cv3.preload='auto';cv3.style.cssText='position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none';$('p-coach').append(cv3);
+async function studySwing(el,say,dead){await loadPose();if(dead())return null;const w=el.videoWidth,h=el.videoHeight,dur=Math.min(el.duration,40),P=await poseRun(el,poseLm,0,dur,dur>20?12:16,say,dead);if(dead())return null;let r=swingPhases(P,w/h);if(!r)return{none:1};
+ if(r.slow===1){const a=Math.max(0,r.tA-.5),b=Math.min(el.duration-.02,r.tF+.3),Q=await poseRun(el,poseLm,a,b,30,say,dead);if(dead())return null;r=swingPhases(Q,w/h)||r}return r}
+$('clib').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const me=++cfile,dead=()=>me!==cfile;$('cres').hidden=true;if(cv3.src)URL.revokeObjectURL(cv3.src);cv3.src=URL.createObjectURL(f);cSay('Opening your video…');
+ try{await new Promise((r,j)=>{cv3.onloadeddata=r;cv3.onerror=j;cv3.load();setTimeout(r,6000)});if(!cv3.videoWidth)throw 0;const w=cv3.videoWidth,h=cv3.videoHeight,r=await studySwing(cv3,q=>cSay(`Studying your swing, ${Math.round(q*100)}%…`),dead);if(!r)return;
+  if(r.none){cSay('I couldn’t find a full swing in that video. Your whole body needs to be in the picture, from address to finish.');return}
+  const view=swingView(r.address.p,w/h),m=measure(r,w/h,view),pics=[];for(const[n,f]of[['Address',r.address],['Top',r.top],['Impact',r.impact],['Finish',r.finish]]){await seek(cv3,f.t);pics.push([n,shot(cv3,f.p,w,h)])}
+  COA.id=null;const first=report(m,view,pics,null);cSay('');saveSwing(m,view,first?first[0]:'tempo');COA.id=null;$('cres').scrollIntoView({block:'start'})
+ }catch(x){console.warn(x);cSay(x?.code==='pose'?'Body tracking didn’t download. Check your signal and try again.':'Couldn’t read that video. Try an MP4 or MOV from your camera.')}};
+/* fill in the four moments for the Claude check */
+let mrun=0;async function autoMarks(){const me=++mrun,dead=()=>me!==mrun;$('cstat').textContent='Finding the top and impact for you…';try{const r=await studySwing(v,null,dead);if(!r||dead())return;if(!r.none&&!Object.keys(mk).length){mk={Start:r.tA,Top:r.tT,Impact:r.tI,Finish:r.tF};drawMarks();$('view').value=swingView(r.address.p,v.videoWidth/v.videoHeight);await seek(v,r.tI);$('cstat').textContent='Found your swing. Change any moment that looks off.'}else $('cstat').textContent=''}catch{$('cstat').textContent=''}}
 /* ---------- shot tracer ---------- */
 const tv=$('tv'),tc=$('tc'),cx=tc.getContext('2d'),COL=['#ff3b2f','#ffe04a','#ffffff','#35d6ff'];let tp=[],tcol=COL[0],turl,rec=null,out=null,making=false;
 function at(t){const n=tp.length;if(t<=tp[0].t)return tp[0];if(t>=tp[n-1].t)return tp[n-1];let i=0;while(tp[i+1].t<t)i++;
  const a=tp[i],b=tp[i+1],h=b.t-a.t,s=(t-a.t)/h,sl=(j,k)=>{const p=tp[Math.max(0,j-1)],q=tp[Math.min(n-1,j+1)];return(q[k]-p[k])/(q.t-p.t)},H=k=>(2*s**3-3*s**2+1)*a[k]+(s**3-2*s**2+s)*h*sl(i,k)+(3*s**2-2*s**3)*b[k]+(s**3-s**2)*h*sl(i+1,k);return{x:H('x'),y:H('y')}}
-function paint(){if(!tv.videoWidth)return;const w=tc.width,h=tc.height,t=tv.currentTime;cx.drawImage(tv,0,0,w,h);
+function camAt(t){const s=tp.sh;if(!s)return[0,0,0];let a=0,b=s.length-1;while(b-a>1){const m=a+b>>1;s[m][0]<=t?a=m:b=m}return s[a]}
+function paint(){if(!tv.videoWidth)return;const w=tc.width,h=tc.height,t=tv.currentTime,cs=camAt(t);cx.drawImage(tv,0,0,w,h);
  if(tp.length>1&&t>tp[0].t){const e=Math.min(t,tp[tp.length-1].t),n=Math.max(2,Math.ceil((e-tp[0].t)/(tp[tp.length-1].t-tp[0].t)*90)),lw=Math.max(w,h)/210;cx.lineCap=cx.lineJoin='round';
-  cx.beginPath();for(let i=0;i<=n;i++){const p=at(tp[0].t+(e-tp[0].t)*i/n);cx.lineTo(p.x*w,p.y*h)}
-  cx.strokeStyle=tcol;for(const [k,a] of[[3.6,.18],[2.2,.3],[1,1]]){cx.globalAlpha=a;cx.lineWidth=lw*k;cx.stroke()}cx.globalAlpha=1;const p=at(e);cx.fillStyle='#fff';cx.beginPath();cx.arc(p.x*w,p.y*h,lw*.9,0,7);cx.fill()}
- if(!making&&tv.paused)for(const p of tp){cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(p.x*w,p.y*h,Math.max(w,h)/110,0,7);cx.stroke()}
+  cx.save();cx.translate(cs[1]*w,cs[2]*h);cx.strokeStyle=tcol;const sm=Math.min(e,tp.end??1e9),seg=(a,b,L)=>{cx.beginPath();for(let i=0;i<=n;i++){const p=at(a+(b-a)*i/n);cx.lineTo(p.x*w,p.y*h)}for(const [k,al] of L){cx.globalAlpha=al;cx.lineWidth=lw*k;cx.stroke()}cx.globalAlpha=1};seg(tp[0].t,sm,[[3.6,.18],[2.2,.3],[1,1]]);if(e>sm){cx.setLineDash([lw*.1,lw*2.4]);seg(sm,e,[[1,.9]]);cx.setLineDash([])}
+  const p=at(e);cx.fillStyle='#fff';cx.beginPath();cx.arc(p.x*w,p.y*h,lw*.9,0,7);cx.fill();cx.restore()}
+ if(!making&&tv.paused&&tp.end==null)for(const p of tp){cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(p.x*w,p.y*h,Math.max(w,h)/110,0,7);cx.stroke()}
  if(document.activeElement!==$('tscrub')||!tv.paused)$('tscrub').value=t}
 const tsay=m=>$('tstat').textContent=m||(tp.length===0?'Move to the frame where the ball leaves the club, then tap the ball.':tp.length<3?`${tp.length} ${tp.length>1?'taps':'tap'}. The video moved on a little: tap the ball again.`:`${tp.length} taps. Press Play to see it, or keep tapping until it lands.`);
 const fresh=()=>{out=null;$('tsave').hidden=true};
 function loop(){paint();if(!tv.paused&&!tv.ended)requestAnimationFrame(loop);else $('tplay').textContent='Play'}
-function loadT(e){const f=e.target.files[0];e.target.value='';if(!f)return;autoRun++;making=false;if(turl)URL.revokeObjectURL(turl);tp=[];fresh();$('twrap').hidden=false;tv.src=turl=URL.createObjectURL(f);tv.load();tsay('Opening your video…')}
-$('trec').onchange=$('tlib').onchange=loadT;
-tv.onloadedmetadata=()=>{const k=Math.min(1,1280/Math.max(tv.videoWidth,tv.videoHeight));tc.width=Math.round(tv.videoWidth*k/2)*2;tc.height=Math.round(tv.videoHeight*k/2)*2;$('tscrub').max=tv.duration;tv.currentTime=.01;tsay('Opening your video…');setTimeout(autoTrace,250)};
+function loadT(e){const f=e.target.files[0];e.target.value='';if(f)loadFile(f)}
+function loadFile(f){recClose();autoRun++;making=false;trc=null;if(turl)URL.revokeObjectURL(turl);tp=[];fresh();$('twrap').hidden=false;tv.src=turl=URL.createObjectURL(f);tv.load();tsay('Opening your video…')}
+/* own camera: the phone's web file picker often gives 30 fps, this asks for full HD at 60 */
+let rs=null,rm=null,rt=0;
+function recClose(){clearInterval(rt);if(rm&&rm.state!=='inactive'){rm.onstop=null;rm.stop()}rm=null;rs?.getTracks().forEach(t=>t.stop());rs=null;$('rv').srcObject=null;$('rbox').hidden=true;$('rgo').disabled=false}
+$('rgo').onclick=async()=>{$('rgo').disabled=true;$('rerr').textContent='';
+ try{if(!window.MediaRecorder)throw{name:'none'};rs=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:60}}});const k=rs.getVideoTracks()[0];
+  if((k.getSettings().frameRate||0)<50)try{await k.applyConstraints({width:{ideal:1280},height:{ideal:720},frameRate:{min:50,ideal:60}})}catch{}
+  $('rv').srcObject=rs;$('rbox').hidden=false;$('twrap').hidden=true;tv.pause();await $('rv').play().catch(()=>{});const s=k.getSettings(),f=Math.round(s.frameRate||0);$('rrec').textContent='Start recording';
+  $('rst').textContent=`${f?f+' fps':'Camera ready'}${s.height?', '+Math.min(s.width,s.height)+'p':''}. Get your whole body, the ball and plenty of sky in the picture.${f&&f<50?' Your browser wouldn’t give 60 fps here. Film in the Camera app at 60 fps and use Choose a video.':''}`;$('rbox').scrollIntoView({block:'start'})
+ }catch(e){recClose();$('rerr').textContent=e?.name==='NotAllowedError'?'The camera is blocked. Allow it for this site in your phone’s settings, or film in the Camera app and use Choose a video.':'Couldn’t open the camera here. Film in the Camera app at 60 fps and use Choose a video.'}};
+$('rrec').onclick=()=>{if(!rs)return;if(rm){rm.stop();return}
+ const type=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)),ch=[],t0=Date.now();
+ try{rm=new MediaRecorder(rs,{mimeType:type,videoBitsPerSecond:24e6})}catch{$('rst').textContent='This browser can’t record. Use the Camera app and Choose a video.';return}
+ rm.ondataavailable=e=>e.data.size&&ch.push(e.data);rm.onstop=()=>{const b=new Blob(ch,{type});recClose();if(b.size)loadFile(b);else $('rerr').textContent='Nothing was recorded. Try again.'};rm.start();$('rrec').textContent='Stop and trace';
+ rt=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);$('rst').textContent=`Recording, ${s} seconds. It stops by itself at 40.`;if(s>=40&&rm)rm.stop()},250)};
+$('rclose').onclick=recClose;document.addEventListener('visibilitychange',()=>{if(document.hidden)recClose()});
+$('tlib').onchange=loadT;
+tv.onloadedmetadata=async()=>{if(!isFinite(tv.duration)){await new Promise(r=>{tv.ondurationchange=()=>isFinite(tv.duration)&&r();tv.currentTime=1e7;setTimeout(r,4000)});tv.ondurationchange=null}const k=Math.min(1,1280/Math.max(tv.videoWidth,tv.videoHeight));tc.width=Math.round(tv.videoWidth*k/2)*2;tc.height=Math.round(tv.videoHeight*k/2)*2;$('tscrub').max=tv.duration;tv.currentTime=.01;tsay('Opening your video…');setTimeout(autoTrace,250)};
 tv.onseeked=tv.onloadeddata=paint;tv.onerror=()=>{if(turl)tsay('This browser can’t open that video. Try an MP4 or MOV from your camera.')};
 const step=d=>{if(making)return;tv.pause();tv.currentTime=Math.max(0,Math.min(tv.duration-.02,tv.currentTime+d))};
-/* ---------- automatic ball finding: small moving spots, linked into one smooth path ---------- */
-let autoRun=0;
-function spots(a,b,c,w,h){ // pixels that differ from both the frame before and the frame after
- const m=new Uint8Array(w*h),out=[];let n=0;for(let i=0;i<m.length;i++){const d=Math.min(Math.abs(b[i]-a[i]),Math.abs(b[i]-c[i]));if(d>16){m[i]=1;n++}}
- if(n>w*h*.25)return[];const st=[];
- for(let i=0;i<m.length;i++){if(!m[i])continue;m[i]=0;st.push(i);let k=0,sx=0,sy=0,x0=w,x1=0,y0=h,y1=0,big=false,lum=0;
-  while(st.length){const p=st.pop(),x=p%w,y=(p/w)|0;k++;sx+=x;sy+=y;lum+=Math.min(Math.abs(b[p]-a[p]),Math.abs(b[p]-c[p]));if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
-   for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const X=x+dx,Z=y+dy;if(X<0||Z<0||X>=w||Z>=h)continue;const q=Z*w+X;if(m[q]){m[q]=0;st.push(q)}}}
-  const lim=Math.max(w,h)*.045;if(k<140&&x1-x0<lim&&y1-y0<lim)out.push({x:sx/k,y:sy/k,s:lum/k*Math.sqrt(Math.min(k,20))})}
- return out.sort((p,q)=>q.s-p.s).slice(0,70)}
-function bestTrack(F,w,h){ // F: [{t,c:[spots]}]
- const S1=Math.max(w,h);let best=null;
- for(let i=0;i<F.length-5;i++)for(const a of F[i].c){if(a.y<h*.25)continue;for(const j of[i+1,i+2]){if(!F[j])continue;for(const b of F[j].c){
-  const dt=F[j].t-F[i].t;let vx=(b.x-a.x)/dt,vy=(b.y-a.y)/dt;const d=Math.hypot(b.x-a.x,b.y-a.y);if(vy>=0||d<S1*.006||d>S1*.2||-vy<Math.abs(vx)*.35)continue;
-  const tr=[{t:F[i].t,...a},{t:F[j].t,...b}];let miss=0,res=0,ax=0,ay=0;
-  for(let k=j+1;k<F.length&&miss<(tr.length>9?9:5);k++){const l=tr[tr.length-1],D=F[k].t-l.t,px=l.x+vx*D+ax*D*D/2,py=l.y+vy*D+ay*D*D/2,sp=Math.hypot(vx,vy)*D,R=Math.max(3.5,sp*.6);if(px<0||py<0||px>w||py>h)break;
-   let q=null,qd=R;for(const c of F[k].c){const e=Math.hypot(c.x-px,c.y-py);if(e<qd){qd=e;q=c}}
-   if(!q){miss++;continue}
-   const nx=(q.x-l.x)/D,ny=(q.y-l.y)/D;if(tr.length>3){ax=.85*ax+.15*(nx-vx)/D;ay=.85*ay+.15*(ny-vy)/D}vx=.25*vx+.75*nx;vy=.25*vy+.75*ny;res+=qd/R;miss=0;tr.push({t:F[k].t,x:q.x,y:q.y,s:q.s})}
-  const n=tr.length;if(n<7)continue;let len=0,turn=0;for(let k=1;k<n;k++)len+=Math.hypot(tr[k].x-tr[k-1].x,tr[k].y-tr[k-1].y);
-  for(let k=4;k<n;k+=2){const u=[tr[k-2].x-tr[k-4].x,tr[k-2].y-tr[k-4].y],v2=[tr[k].x-tr[k-2].x,tr[k].y-tr[k-2].y],lu=Math.hypot(...u),lv=Math.hypot(...v2);if(lu>4&&lv>4)turn+=Math.abs(Math.atan2(u[0]*v2[1]-u[1]*v2[0],u[0]*v2[0]+u[1]*v2[1]))}
-  const top=Math.min(...tr.map(p=>p.y)),rise=(a.y-top)/h,fill=n/(1+(tr[n-1].t-tr[0].t)/(F[1].t-F[0].t));if(rise<.12||turn>3.6||fill<.5)continue;
-  const score=Math.min(n,40)*(1-.75*res/(n-2))*fill+rise*22-turn*2.5;if(!best||score>best.score)best={score,tr,rise,q:res/(n-2)}}}}
- // a club glint can be joined on at the start: drop points whose step doesn't line up with the next one
- if(best)for(let g=0;g<4&&best.tr.length>7;g++){const[a,b,c,e]=best.tr,u=[b.x-a.x,b.y-a.y],v=[c.x-b.x,c.y-b.y],an=Math.abs(Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1])),ra=Math.hypot(...u)/(b.t-a.t)/(Math.hypot(...v)/(c.t-b.t)||1),rb=Math.hypot(...v)/(c.t-b.t)/(Math.hypot(e.x-c.x,e.y-c.y)/(e.t-c.t)||1);if(an>.4||ra>3.2||ra>Math.max(1.35,rb*1.5))best.tr.shift();else break}
- // keep following slowly past the point where the quick search lost it
- if(best){const T=best.tr;let miss=0;for(const f of F){const l=T[T.length-1];if(f.t<=l.t)continue;if(miss>10)break;const z=T.slice(-6),mt=z.reduce((s,p)=>s+p.t,0)/z.length,fit=k=>{const m=z.reduce((s,p)=>s+p[k],0)/z.length,d=z.reduce((s,p)=>s+(p.t-mt)**2,0);return{m,v:z.reduce((s,p)=>s+(p.t-mt)*(p[k]-m),0)/d}},X=fit('x'),Y0=fit('y'),px=X.m+X.v*(f.t-mt),py=Y0.m+Y0.v*(f.t-mt);let q=null,qd=Math.max(6,Math.hypot(X.v,Y0.v)*(f.t-l.t)*.5);if(qd>S1*.05)qd=S1*.05;for(const c of f.c){const e=Math.hypot(c.x-px,c.y-py);if(e<qd){qd=e;q=c}}if(q){T.push({t:f.t,x:q.x,y:q.y});miss=0}else miss++}}
- return best}
+/* ---------- automatic shot tracer: body tracking finds the swing, then the resting ball, then its flight ---------- */
+let autoRun=0,trc=null; // trc: what the last automatic look found, so one tap can finish the job
+const nap=()=>new Promise(r=>setTimeout(r));
+const SEGS=[[11,13],[13,15],[12,14],[14,16],[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[0,11],[0,12],[27,31],[28,32]];
+function onBody(p,x,y,w,h,R){for(const[i,j]of SEGS){const ax=p[i][0]*w,ay=p[i][1]*h,bx=p[j][0]*w-ax,by=p[j][1]*h-ay,u=Math.max(0,Math.min(1,((x-ax)*bx+(y-ay)*by)/(bx*bx+by*by||1)));if(Math.hypot(x-ax-u*bx,y-ay-u*by)<R)return true}return Math.hypot(x-p[0][0]*w,y-p[0][1]*h)<R*2.4}
+function setTrace(m,pts,sh,w,h){ // measured flight, then the same path carried on to the ground as an estimate
+ const y8=m.y0-1.2*trc.ppm,ground=T=>y8+(m.y0-y8)/(1+m.b*T),end=pts.length?pts[pts.length-1].t:m.t0,out=[{t:m.t0,x:m.x0,y:m.y0}];
+ // smoothed gap between the ball and the model, so the line sits on the ball
+ const off=t=>{let a=0,b=0,s=0;for(const p of pts){const q=TR.at(m,p.t),k=Math.exp(-(((p.t-t)/.09)**2));a+=k*(p.x-q.x);b+=k*(p.y-q.y);s+=k}const f=Math.min(1,s)*Math.min(1,(t-m.t0)/.1);return s>1e-4?[a/s*f,b/s*f]:[0,0]};
+ let last=[0,0];for(let t=m.t0+.03;t<m.t0+9;t+=t<m.t0+.5?.03:.08){const q=TR.at(m,t);if(t<=end+.02)last=off(t);const k=t<=end?1:Math.exp(-(t-end)*1.5),x=q.x+last[0]*k,y=q.y+last[1]*k;if(t>m.t0+.6&&y>=ground(TR.tau(t-m.t0)))break;if(x<-w*.3||x>w*1.3||y>h*1.1)break;out.push({t,x,y})}
+ tp=out.map(p=>({t:p.t,x:p.x/w,y:p.y/h}));tp.end=end;tp.sh=sh}
 async function autoTrace(){
- const me=++autoRun,dead=()=>me!==autoRun,k=Math.min(1,960/Math.max(tv.videoWidth,tv.videoHeight)),w=Math.round(tv.videoWidth*k),h=Math.round(tv.videoHeight*k),cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d',{willReadFrequently:true});
- const grab=()=>{c.drawImage(tv,0,0,w,h);const d=c.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;return g};
- $('tauto').disabled=true;making=true;tv.pause();
- try{let a=0,z=tv.duration;
-  if(z>7){tsay('Finding your swing…');let p=null,pk=0,pt=0;for(let t=.1;t<z;t+=.2){await seek(tv,t);if(dead())return;const g=grab();if(p){let e=0;for(let i=0;i<g.length;i+=7)if(Math.abs(g[i]-p[i])>24)e++;if(e>pk){pk=e;pt=t}}p=g}a=Math.max(0,pt-1);z=Math.min(z,pt+5)}
-  const st=1/30,N=Math.floor((z-a)/st),F=[];let g0=null,g1=null,t1=0;
-  for(let i=0;i<=N;i++){const t=a+i*st+.002;await seek(tv,t);if(dead())return;const g=grab();let diff=0;if(g1)for(let j=0;j<g.length;j+=97)if(Math.abs(g[j]-g1[j])>3)diff++;
-   if(g1&&!diff)continue;if(g0)F.push({t:t1,c:spots(g0,g1,g,w,h)});g0=g1;g1=g;t1=t;if(i%6===0){tsay(`Looking for the ball, ${Math.round(i/N*100)}%…`);await new Promise(r=>setTimeout(r))}}
-  tsay('Working out the flight…');await new Promise(r=>setTimeout(r,20));const b=F.length>8?bestTrack(F,w,h):null;if(dead())return;
-  if(!b||b.score<13){making=false;await seek(tv,.01);tsay('I couldn’t pick out the ball in this one. Tap it yourself: move to where it leaves the club, then tap the ball in 4 to 6 frames.');return}
-  const T=b.tr,n=T.length,m=Math.min(12,n),ix=[...new Set([...Array(m)].map((_,i)=>Math.round(i*(n-1)/(m-1))))];
-  tp=ix.map(i=>{const l=Math.max(0,i-1),r=Math.min(n-1,i+1),e=i===0||i===n-1;return{t:T[i].t,x:(e?T[i].x:(T[l].x+2*T[i].x+T[r].x)/4)/w,y:(e?T[i].y:(T[l].y+2*T[i].y+T[r].y)/4)/h}});
-  fresh();making=false;tsay('Found it. If the line isn’t on the ball, tap Clear and mark the ball yourself.');await seek(tv,Math.max(0,tp[0].t-.7));try{await tv.play();$('tplay').textContent='Pause';loop()}catch{paint()}
- }catch{tsay('Automatic tracing didn’t work on this video. Tap the ball yourself instead.')}finally{if(!dead()){making=false;$('tauto').disabled=false}}}
+ const me=++autoRun,dead=()=>me!==autoRun,k=Math.min(1,1280/Math.max(tv.videoWidth,tv.videoHeight)),w=Math.round(tv.videoWidth*k),h=Math.round(tv.videoHeight*k),cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d',{willReadFrequently:true});
+ const grab=()=>{c.drawImage(tv,0,0,w,h);const d=c.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;return g},same=(a,b)=>{let n=0;for(let j=0;j<a.length;j+=97)if(Math.abs(a[j]-b[j])>3)n++;return!n};
+ $('tauto').disabled=true;making=true;trc=null;tv.pause();
+ try{
+  tsay('Getting the ball finder ready…');const pose=await loadPose();if(dead())return;
+  // 1. the swing
+  const dur=Math.min(tv.duration,40),P=await poseRun(tv,pose,0,dur,dur>20?12:16,(q)=>tsay(`Finding your swing, ${Math.round(q*100)}%…`),dead);if(dead())return;
+  const PH=swingPhases(P,w/h);if(!PH){making=false;await seek(tv,.01);tsay('I couldn’t see a full swing in this one. Film from behind, with your whole body and the ball in frame. You can still tap the ball yourself.');return}
+  const a=PH.address.p,H=PH.H*h,cx0=(a[27][0]+a[28][0])/2*w,hx=(a[15][0]+a[16][0])/2*w-cx0,ay=Math.max(a[27][1],a[28][1])*h,ppm=H/1.5,ti=PH.tI;
+  const box={cx:cx0,gap:.2*H,x0:cx0-1.15*H,x1:cx0+1.15*H,y0:ay-.16*H,y1:ay+.3*H,ti,d:Math.max(2,.043*ppm)};if(hx>.06*H)box.x0=cx0+.2*H;else if(hx<-.06*H)box.x1=cx0-.2*H;
+  // 2. every frame from just before impact until the ball should be gone
+  let uniq=0,pg=null;for(let i=0;i<10;i++){await seek(tv,Math.max(0,ti-.1)+i/60+.001);if(dead())return;const g=grab();if(pg&&!same(g,pg))uniq++;pg=g}
+  $('rerr').textContent=uniq>=8?'':'This clip is about 30 fps. 60 fps gives the tracer twice as many looks at the ball.';const st=uniq>=8?1/60:1/30,t0=Math.max(0,ti-.85),t1=Math.min(tv.duration-.01,ti+3.1),N=Math.floor((t1-t0)/st),F=[];
+  let poseAt=t=>{let b=null,d=9;for(const f of P)if(f.p&&Math.abs(f.t-t)<d){d=Math.abs(f.t-t);b=f}return b?.p};
+  for(let i=0;i<=N;i++){const t=t0+i*st+.002;await seek(tv,t);if(dead())return;const f={t,g:grab(),ox:0,oy:0,c:[]},l=F[F.length-1];if(l&&same(f.g,l.g))continue;
+   if(l){const d=TR.shift(l,f,w,h);f.ox=l.ox+d[0];f.oy=l.oy+d[1]}F.push(f);const n=F.length;
+   if(n>2){const m=F[n-2];m.c=TR.cands(F[n-3],m,f,w,h);const p=poseAt(m.t);if(p)m.c=m.c.filter(q=>!onBody(p,q.x+m.ox,q.y+m.oy,w,h,.055*H))}
+   if(n>3){const o=F[n-4];if(o.t<ti-.58||o.t>ti+.84)o.g=o.sm=null}
+   if(i%6===0){tsay(`Looking for the ball, ${Math.round(i/N*100)}%…`);await nap()}}
+  // 3. the resting ball
+  tsay('Working out the flight…');await nap();const near=F.filter(f=>f.g&&f.t>ti-.6&&f.t<ti+.85),step=Math.max(1,Math.round(1/15/st)),fr=near.filter((_,i)=>i%step===0),b0=near.reduce((p,q)=>Math.abs(q.t-ti+.3)<Math.abs(p.t-ti+.3)?q:p,near[0]);
+  const S=TR.gone(fr,w,h,{...box,x0:box.x0-b0.ox,x1:box.x1-b0.ox,cx:box.cx-b0.ox,y0:box.y0-b0.oy,y1:box.y1-b0.oy}).filter((s,_,A)=>s.s>A[0].s*.4).slice(0,3);
+  const sh=F.map(f=>[f.t,f.ox/w,f.oy/h]);let best=null;trc={w,h,ppm,F,sh,ti,S};
+  if(S.length)TR.calm(F,ti-.12,w,h);
+  for(const s of S){s.t0=TR.impact(near,s,w,h);s.wide=ti;await nap();const r=TR.flight(F,s,w,h,ppm);if(dead())return;const tot=r?r.score+12*Math.log(s.s/S[0].s):0;if(r&&(!best||tot>best.tot))best={...r,tot,seed:s}}
+  for(const f of F)f.g=f.sm=null;
+  if(best&&best.score>=37){setTrace(best.m,best.pts,sh,w,h);fresh();making=false;tsay('Got it. The solid line follows the ball. The dotted part is an estimate of where it went after that.');await seek(tv,Math.max(0,tp[0].t-.9));try{await tv.play();$('tplay').textContent='Pause';loop()}catch{paint()}return}
+  making=false;if(S.length&&S[0].s>18){trc.seed=S[0];await seek(tv,Math.min(tv.duration-.02,ti+.5));tsay('I found the ball and the strike, but lost it in the air. Move to a frame where you can see it flying and tap it once. I’ll do the rest.')}
+  else{trc=null;await seek(tv,Math.max(0,ti-.05));tsay('I couldn’t pick out the ball in this one. Tap it on the ground, then in 4 to 6 frames as it flies.')}
+ }catch(e){console.warn(e);tsay(e?.code==='pose'?'The ball finder didn’t download. Check your signal and tap Find ball again.':'Automatic tracing didn’t work on this video. Tap the ball yourself instead.')}finally{if(!dead()){making=false;$('tauto').disabled=false}}}
+function oneTap(t,x,y){ // the ball was found on the ground; one tap in the air fixes the rest
+ const{w,h,ppm,F,sh,seed}=trc,f=F.reduce((a,b)=>Math.abs(b.t-t)<Math.abs(a.t-t)?b:a),X=x*w-f.ox,Y=y*h-f.oy;if(t<trc.ti+.03||Y>seed.y-h*.01)return false;
+ seed.tap={t,x:X,y:Y,r:Math.max(w,h)*.025};let r=TR.flight(F,seed,w,h,ppm,2);seed.tap=null;let m=r&&r.score>14?r.m:null,pts=m?r.pts:[];
+ if(!m){const b=12,s=ppm*4.9*.45,t0=Math.min(trc.ti,t-.05),T=TR.tau(t-t0),d=1+b*T;m={x0:seed.x,y0:seed.y,t0,b,s,p:(X-seed.x)*d/T,r:((Y-seed.y)*d-s*T*T)/T};pts=[{t,x:X,y:Y}]}
+ setTrace(m,pts,sh,w,h);fresh();tsay(r&&r.score>14?'Got it from there. The dotted part is an estimate.':'Line drawn through your tap. Only the start and your tap are measured, so the rest is an estimate.');seek(tv,Math.max(0,tp[0].t-.7)).then(()=>tv.play()).then(()=>{$('tplay').textContent='Pause';loop()}).catch(paint);return true}
 $('tauto').onclick=()=>{tp=[];autoTrace()};
 $('tscrub').oninput=e=>{if(making)return;tv.pause();tv.currentTime=+e.target.value};$('tb').onclick=()=>step(-1/30);$('tf').onclick=()=>step(1/30);
 $('tplay').onclick=async()=>{if(making)return;if(!tv.paused){tv.pause();return}if(tp.length>1&&tv.currentTime>=tp[tp.length-1].t)await seek(tv,Math.max(0,tp[0].t-.5));try{await tv.play();$('tplay').textContent='Pause';loop()}catch{tsay('Tap Play again to start the video.')}};
-tc.onclick=e=>{if(making)return;tv.pause();const b=tc.getBoundingClientRect(),t=tv.currentTime;tp=tp.filter(p=>Math.abs(p.t-t)>.012);tp.push({t,x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height});tp.sort((a,c)=>a.t-c.t);fresh();tsay();step(tp.length<3?.1:.35)};
-$('tundo').onclick=()=>{if(making)return;const p=tp.pop();fresh();tsay();if(p)tv.currentTime=p.t;paint()};$('tclear').onclick=()=>{if(making)return;tp=[];fresh();tsay();paint()};
+tc.onclick=e=>{if(making)return;tv.pause();const b=tc.getBoundingClientRect(),t=tv.currentTime;if(trc?.seed&&(!tp.length||tp.end!=null)&&oneTap(t,(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height))return;if(tp.end!=null)tp=[];tp=tp.filter(p=>Math.abs(p.t-t)>.012);tp.push({t,x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height});tp.sort((a,c)=>a.t-c.t);fresh();tsay();step(tp.length<3?.1:.35)};
+$('tundo').onclick=()=>{if(making)return;if(tp.end!=null)tp=[];const p=tp.pop();fresh();tsay();if(p)tv.currentTime=p.t;paint()};$('tclear').onclick=()=>{if(making)return;tp=[];trc=null;fresh();tsay();paint()};
 $('cols').innerHTML=COL.map((c,i)=>`<button class="sw" data-i="${i}" style="background:${c}" aria-label="${['Red','Yellow','White','Blue'][i]} tracer" aria-pressed="${!i}"></button>`).join('');
 $('cols').onclick=e=>{const i=e.target.dataset.i;if(i==null||making)return;tcol=COL[i];$('cols').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j==i));fresh();paint()};
 $('tmake').onclick=async()=>{if(making)return;if(tp.length<3){tsay('Tap the ball in at least 3 frames first.');return}
@@ -804,7 +905,7 @@ const TB=[['play','Play','<path d="M7 21V3l11 4.5L7 12"/><path d="M4 21h9"/>'],[
 $('nav').innerHTML=TB.map(t=>`<button data-t="${t[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${t[2]}</svg>${t[1]}</button>`).join('');
 function go(t){S.tab=t;for(const x of TB)$('t-'+x[0]).hidden=x[0]!==t;$('nav').querySelectorAll('button').forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(t!=='swing'){v.pause();tv.pause()}scrollTo(0,0)}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
-function draw(){drawPlay();if(!$('clist').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')drawClubs();drawSwings();drawPractice()}
-drawMarks();draw();drawWarm();go(S.tab);hot?.snapshot?.(()=>({...S}));boot();if(ls('golf-gps'))gpsStart();if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+function draw(){drawPlay();if(!$('clist').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')drawClubs();drawSwings();drawCoach();drawPractice()}
+drawFocus();drawMarks();draw();drawWarm();go(S.tab);hot?.snapshot?.(()=>({...S}));boot();if(ls('golf-gps'))gpsStart();if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
