@@ -648,7 +648,7 @@ const cardLen=i=>{const c=card();if(!c)return 0;const u=c.u==='m'?1:c.u==='yd'?Y
 function chain(n){const L=ls('golf-links')||{},O=ls('golf-lines')||{},hs=holesOf(),gs=greens(),c=cname()+'#',used=new Set(Object.entries(L).filter(([k])=>k.startsWith(c)).map(e=>e[1]));let prev=null,out=null;const M=matched();
  for(let i=1;i<=n;i++){const o=O[c+i];let h=o?{id:'own'+o[0].lat+o[1].lon,n:0,par:0,g:o,own:1}:hs.find(x=>L[c+i]&&x.id===L[c+i])||(holesOf(i)[0]??null);
   if(!h&&M.ids[i-1]&&!used.has(M.ids[i-1])){const x=hs.find(x=>x.id===M.ids[i-1]);if(x){h={...x,...(M.sure?{mt:1}:{guess:1})};used.add(x.id)}}
-  if(!h&&prev){const b=hs.filter(x=>!x.n&&!used.has(x.id)&&plen(x.g)>50).map(x=>({x,d:dist(prev,orient(x.g,gs).line[0])})).sort((p,q)=>p.d-q.d)[0];if(b&&b.d<320){h={...b.x,guess:1};used.add(b.x.id)}}
+  if(!h&&prev&&!M.ids.length){const b=hs.filter(x=>!x.n&&!used.has(x.id)&&plen(x.g)>50).map(x=>({x,d:dist(prev,orient(x.g,gs).line[0])})).sort((p,q)=>p.d-q.d)[0];if(b&&b.d<320){h={...b.x,guess:1};used.add(b.x.id)}}
   prev=h?(h.own?h.g[1]:orient(h.g,gs).line.at(-1)):null;out=h}return out}
 function pickHole(n){const h=chain(n);if(!round()||!G.on||!G.pos||(h&&!h.guess))return h;const o=options()[0];return o&&o.d<45&&!round().holes[S.hole].shots.length?o.h:h||(o&&o.d<900?o.h:null)}
 const link=id=>ls('golf-links',{...(ls('golf-links')||{}),[pinKey()]:id});
