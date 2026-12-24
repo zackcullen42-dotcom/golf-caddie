@@ -39,7 +39,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stro
 <style>
 .hero{background:#17573a;color:#fff;padding-top:14px;padding-bottom:18px;position:relative}
 .hero .top{display:flex;justify-content:space-between;align-items:center;gap:8px}.hero button{background:#0f4029;border-color:#4e8a63;color:#fff}
-#copts{border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-top:4px;max-height:340px;overflow-y:auto}#copts button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;padding:12px}#copts button:focus,#copts button:hover{background:var(--panel)}#copts .sm{flex:none}.fcb{display:flex;justify-content:center;gap:28px;text-align:center}.fcb .num{display:block;font-size:34px}.fcb div:nth-child(2) .num{color:#ffe08a}.hero .c{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}#gpsgo{background:#fff;color:#14251b;border-color:#fff}#map{border-radius:10px;touch-action:manipulation}.hero svg{display:block;width:100%;height:auto;margin:6px 0}
+#copts{border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-top:4px;max-height:340px;overflow-y:auto}#copts button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;padding:12px}#copts button:focus,#copts button:hover{background:var(--panel)}#copts .sm{flex:none}.idle .dist,.idle .dl,.idle .call,.idle #fcb,.idle #map,.idle #zoom,.idle #useg{display:none!important}.idle #hole{display:block!important}.fcb{display:flex;justify-content:center;gap:28px;text-align:center}.fcb .num{display:block;font-size:34px}.fcb div:nth-child(2) .num{color:#ffe08a}.hero .c{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}#gpsgo{background:#fff;color:#14251b;border-color:#fff}#map{border-radius:10px;touch-action:manipulation}.hero svg{display:block;width:100%;height:auto;margin:6px 0}
 .dist{display:flex;align-items:center;gap:10px;justify-content:center}.dist button{width:56px;height:56px;font-size:20px}
 .dist input{width:150px;height:78px;text-align:center;font:700 64px/1 "Barlow Condensed","Arial Narrow",sans-serif;background:#0f4029;border:1px solid #4e8a63;color:#fff;padding:0}
 .call{background:var(--sand);padding-top:16px;padding-bottom:16px}.call .num{font-size:44px}.call .plays{font-weight:600}
@@ -61,7 +61,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px 4px;t
  <p id="gpsinfo" role="status" style="text-align:center;margin:4px auto;font-size:14px"></p>
  <div class="fcb" id="fcb" hidden></div>
  <div class="dist"><button id="dm" aria-label="5 less">&minus;5</button><input id="left" type="number" inputmode="numeric" min="1" max="700" aria-label="Distance to the hole"><button id="dp" aria-label="5 more">+5</button></div>
- <p style="text-align:center;margin:4px auto 0"><span id="ulabel"></span> to the hole</p>
+ <p class="dl" style="text-align:center;margin:4px auto 0"><span id="ulabel"></span> to the hole</p>
 </section>
 <section class="call"><div class="num" id="rclub"></div><p class="plays" id="rplays"></p><p id="cond" style="margin-top:8px"></p><p id="rwhy" class="sm" style="color:inherit"></p></section>
 <section class="stack" hidden>
@@ -95,7 +95,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px 4px;t
  <h2>Start a round</h2>
  <div id="cwrap"><label for="course">Course</label><input id="course" placeholder="Start typing, such as G" autocomplete="off" autocorrect="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="copts" aria-autocomplete="list" style="margin-top:4px"><div id="copts" role="listbox" aria-label="Courses, closest first" hidden></div></div>
  <div class="two"><label>Holes<select id="nh"><option>18</option><option>9</option></select></label><label hidden>Tees<select id="tee"><option>White</option><option>Yellow</option><option>Blue</option><option>Red</option><option>Green</option></select></label></div>
- <div class="row"><button class="go" id="lookup" hidden>Find the scorecard</button><button id="blank">Start round</button></div>
+ <div class="row"><button class="go" id="lookup" hidden>Find the scorecard</button><button class="go" id="blank">Start round</button></div>
  <p id="lookout" class="sm" role="status"></p>
 </section>
 <section><h2>Past rounds</h2><div id="past"></div></section>
@@ -249,8 +249,8 @@ function holeSvg(total){
 function drawPlay(){
  const r=round(),u=U();if(r&&S.hole>=r.holes.length)S.hole=0;gpsApply();const h=r?.holes[S.hole];
  $('prev').style.visibility=$('next').style.visibility=r?'':'hidden';$('inround').hidden=!r;$('start').hidden=!!r;
- $('hname').textContent=r?'Hole '+(S.hole+1):'Quick distance';
- $('hsub').textContent=r?`Par ${h.par}${h.si?' · index '+h.si:''}${h.m?' · '+toU(h.m)+' '+(u==='yd'?'yards':'metres'):' · add the length below'}`:'Type a distance, or start a round below';
+ $('t-play').classList.toggle('idle',!r);$('hname').textContent=r?'Hole '+(S.hole+1):'Ready to play?';
+ $('hsub').textContent=r?`Par ${h.par}${h.si?' · index '+h.si:''}${h.m?' · '+toU(h.m)+' '+(u==='yd'?'yards':'metres'):' · add the length below'}`:'Pick your course below and start your round';
  setV('left',toU(S.left));$('ulabel').textContent=u==='yd'?'yards':'metres';for(const i of['u2','u3'])$(i).textContent=u;
  setV('wmph',S.mph);$('lie').value=S.lie;$('elev').value=S.elev;holeSvg(h?.m||(S.left<200?S.left*1.6:S.left));
  $('dial').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',S.mph>0&&i===S.dir));
@@ -632,7 +632,7 @@ function drawMap(){const g=G.geo,s=$('map');s.style.display=g?'':'none';$('hole'
  if(G.pt&&!g.far){const [x,y]=V(G.pt),a=toU(dist(G.pos,G.pt)),b=toU(dist(G.pt,o)),lx=Math.max(62,Math.min(328,x)),ly=y>50?y-34:y+18;h+=`<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="#fff" stroke-width="3"/><rect x="${lx-58}" y="${ly-4}" width="116" height="24" rx="5" fill="#fff"/><text x="${lx}" y="${ly+13}" text-anchor="middle" font-size="14" font-weight="600" fill="#14251b">${a} to it, ${b} on</text>`}
  s.innerHTML=h}
 function drawGps(){const g=G.geo,r=round(),u=U()==='yd'?'yards':'metres';
- $('gpsgo').hidden=G.on;$('gpsinfo').textContent=G.msg||(!G.on?'':!G.pos?'Waiting for GPS. Stand in the open.':!G.course?'':`${G.course.name}. GPS accurate to about ${toU(G.pos.acc)} ${u}.${g?.far?' You’re too far from this hole for live distances.':''}${!g?r?(holesOf().length?' Its holes have no numbers on the map. Stand on the tee and I’ll match this one.':' This green isn’t mapped, so save it when you reach it.'):'':''}`);
+ $('gpsgo').hidden=G.on;$('gpsinfo').textContent=G.msg||(!G.on?(round()?'':'Turn on location to find the course you’re at.'):!G.pos?'Waiting for GPS. Stand in the open.':!G.course?'':`${G.course.name}. GPS accurate to about ${toU(G.pos.acc)} ${u}.${g?.far?' You’re too far from this hole for live distances.':''}${!g?r?(holesOf().length?' Its holes have no numbers on the map. Stand on the tee and I’ll match this one.':' This green isn’t mapped, so save it when you reach it.'):'':''}`);
  const live=G.on&&g&&!g.far;$('prog').textContent=live&&g.line&&r?`${toU(dist(g.line[0],G.pos))} ${u} from the tee, ${toU(g.d)} left`:'';$('wrong').hidden=!(live&&r&&g.h&&!g.h.n&&holesOf().length>1);$('cond').textContent=!G.on?'Tap Use my location and I’ll read the wind, slope and lie for you.':!live?'':[LIE[G.lie],G.el?.k===pinKey()?(Math.abs(G.el.d)<1.5?'about level':`about ${toU(Math.abs(G.el.d))} ${u} ${G.el.d>0?'uphill':'downhill'}`):'slope not known yet',G.wind?(S.mph?`${S.mph} mph wind, ${$('dialt').textContent.toLowerCase()}`:'no wind'):G.windErr?'wind not available':'getting the wind'].join(' · ');$('fcb').hidden=!live;if(live)$('fcb').innerHTML=(g.gr?[['Front',g.f],['Middle',g.d],['Back',g.b]]:[[g.pin?'Your saved pin':'End of hole',g.d]]).map(([a,b])=>`<div><span class="num">${toU(b)}</span><span>${a}</span></div>`).join('');
  $('refind').hidden=!G.on||!G.pos||G.busy||!!g;$('useg').hidden=!live||G.auto;$('here').hidden=!!r||!G.course;$('here').textContent=G.course?'Start round at '+G.course.name:'';
  $('savepin').hidden=!(G.on&&G.pos&&r&&!g?.gr);$('markbox').hidden=!(G.on&&G.pos&&r);$('marktxt').textContent=G.mark&&G.pos?`${toU(dist(G.mark,G.pos))} ${u} from your last mark.`:'Mark where you hit from, walk to your ball, then add the shot.';
