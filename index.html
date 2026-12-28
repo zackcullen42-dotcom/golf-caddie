@@ -394,7 +394,15 @@ $('slog').onclick=()=>{const club=$('sclub').value,m=toM(num($('sdist').value,1,
  S.left=Math.max(1,Math.abs(pl-m));S.lie='fw';$('sdist').value='';
  saveHole(h=>{h.shots.push({club,m,...(G.geo?.live?{p:{lat:G.pos.lat,lon:G.pos.lon}}:{})});h.strokes=(h.strokes||0)+1;h.left=S.left});
  toast(`${cn(club)} ${toU(m)} added.${G.geo?.live&&G.auto?'':` ${toU(S.left)} ${U()} left.`}`,()=>{const{id,...o}=before;put(id,o);if(sid)del(sid);S.left=pl;S.lie=lie})};
-const bump=(k,d)=>saveHole(h=>{h[k]=Math.max(0,Math.min(20,(h[k]||0)+d));if((h.putts||0)>(h.strokes||0))k==='putts'?h.strokes=h.putts:h.putts=h.strokes});
+const bump=(k,d)=>{saveHole(h=>{h[k]=Math.max(0,Math.min(20,(h[k]||0)+d));if((h.putts||0)>(h.strokes||0))k==='putts'?h.strokes=h.putts:h.putts=h.strokes});endSoon()};
+// When every hole has a score, the scorecard comes up by itself, a few seconds after the last tap.
+let endT,endSeen;
+function endSoon(){clearTimeout(endT);const r=round();if(r&&endSeen!==r.id&&r.holes.every(h=>h.strokes))endT=setTimeout(endCard,4000)}
+function endCard(){const r=round();if(!r||$('endcard'))return;endSeen=r.id;
+ document.body.insertAdjacentHTML('beforeend',`<div id="endcard" role="dialog" aria-modal="true" aria-label="Round finished"><h2>Round finished</h2><p>${esc(r.course||'Golf')}</p>${cardTable(r)}<div id="endbtns"><button data-e="save" class="go">Save scorecard</button><button data-e="">Back to the round</button></div></div>`);
+ $('endcard').onclick=e=>{const k=e.target.dataset.e;if(k===undefined)return;
+  if(k==='save'){$('endbtns').innerHTML='<p>Save this game as</p><button data-e="golf" class="go">Stroke play</button><button data-e="scr" class="go">Scramble</button><button data-e="">Cancel</button>';return}
+  $('endcard').remove();if(k){$('finish').onclick();$('fask').querySelector(`[data-k="${k}"]`).click();scrollTo(0,0)}}}
 $('st-').onclick=()=>bump('strokes',-1);$('st+').onclick=()=>bump('strokes',1);$('pu-').onclick=()=>bump('putts',-1);$('pu+').onclick=()=>bump('putts',1);
 $('fwy').onchange=e=>saveHole(h=>h.fw=e.target.value);
 $('epar').onchange=e=>saveHole(h=>h.par=Math.round(num(e.target.value,3,6,h.par)));$('esi').onchange=e=>saveHole(h=>h.si=Math.round(num(e.target.value,1,18,0)));
@@ -825,7 +833,9 @@ async function slope(){const g=G.geo;if(!g||!G.p||!round())return;const k=pinKey
 async function liveWind(){const at=G.p||round()?.loc||(G.on&&G.pos);if(!at)return;if(G.wind&&Date.now()-G.wind.at<6e5&&dist(at,G.wind.p)<5000)return;if(G.windTry&&Date.now()-G.windTry.t<3e4&&dist(at,G.windTry.p)<5000)return;const p={lat:at.lat,lon:at.lon};G.windTry={t:Date.now(),p};
  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m&wind_speed_unit=mph`),c=(await r.json()).current;if(!r.ok||!isFinite(c.wind_speed_10m))throw 0;G.wind={mph:c.wind_speed_10m,from:c.wind_direction_10m,gust:c.wind_gusts_10m,temp:c.temperature_2m,at:Date.now(),p};G.windErr=false}catch{G.windErr=true}drawPlay()}
 const card=()=>(window.GOLF_CARDS||{})[cname()];
-const holesOf=n=>[...(G.course?.els||[]),...((window.GOLF_EXTRA||{})[G.course?.name]||[])].filter(e=>e.t==='hole'&&(!n||e.n===n)).sort((a,b)=>G.pos?near(G.pos,a.g)-near(G.pos,b.g):0);
+// Stepaside's holes have no numbers on the map. These were matched to the course layout.
+const NUMS={963676912:1,963673538:2,963674797:3,963674798:4,963670930:5,963668540:6,963666328:7,963668536:8,963673535:9};
+const holesOf=n=>[...(G.course?.els||[]),...((window.GOLF_EXTRA||{})[G.course?.name]||[])].map(e=>NUMS[e.id]?{...e,n:NUMS[e.id]}:e).filter(e=>e.t==='hole'&&(!n||e.n===n)).sort((a,b)=>G.pos?near(G.pos,a.g)-near(G.pos,b.g):0);
 const greens=()=>(G.course?.els||[]).filter(e=>e.t==='green').map(e=>({...e,c:mid(e.g)}));
 const pinKey=()=>(round()?.course||G.course?.name||'course')+'#'+(S.hole+1);
 const cl=(p,gs)=>gs.map(x=>({...x,d:dist(p,x.c)})).sort((a,b)=>a.d-b.d)[0];
@@ -1266,6 +1276,9 @@ ul.wl{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 
 #nearby button{min-height:44px;margin:0;border-color:#14b858}#nearby .x{width:44px;background:none;border:0;box-shadow:none;color:#fff;font-size:24px}</style><div id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lockh" style="position:fixed;inset:0;z-index:9999;background:#082921;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px">
 <form id="lockf" style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:12px;text-align:center"><h2 id="lockh" style="margin:0">A98 Golf</h2><input id="lockin" type="password" autocomplete="current-password" autocapitalize="off" aria-label="Passcode" placeholder="Passcode" style="font-size:18px;text-align:center"><button class="go">Unlock</button><p id="lockmsg" role="status" style="margin:0;min-height:1.4em"></p></form></div>
 <style>#lock[hidden]{display:none!important}
+#endcard{position:fixed;inset:0;z-index:9000;overflow-y:auto;background:#082921;color:#fff;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));text-align:center}
+#endcard h2,#endcard p{margin:0 0 10px;color:#fff}#endcard th,#endcard td{color:#fff}#endcard tr{background:none!important}
+#endbtns{display:grid;gap:10px;margin-top:18px}#endbtns button{min-height:52px;font-size:18px;font-weight:700;background:#ffffff1f;color:#fff;border:0}#endbtns button.go{background:#14b858;color:#08130b}
 html body #t-play.idle #copts{background:#fff!important;border:1.5px solid #0f4a2c!important}
 html body #t-play.idle #copts :is(button,p,span,b,small){color:#10351f!important;text-shadow:none!important}
 html body #t-play.idle #copts button{background:#fff!important;border:0!important;border-bottom:1px solid #bcd2c0!important;box-shadow:none!important}
