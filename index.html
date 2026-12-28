@@ -354,7 +354,7 @@ function holeSvg(total){
 function drawPlay(){
  const r=round(),u=U();if(r&&S.hole>=r.holes.length)S.hole=0;gpsApply();const h=r?.holes[S.hole];
  $('prev').style.visibility=$('next').style.visibility=r?'':'hidden';$('inround').hidden=!r;$('start').hidden=!!r;
- $('t-play').classList.toggle('idle',!r);$('hname').textContent=r?'Hole '+(S.hole+1):'Ready to play?';
+ $('t-play').classList.toggle('idle',!r);$('hname').textContent=r?'Hole '+(S.hole+1):'Ready to play?';$('hname').dataset.course=r?.course||'';
  $('hsub').textContent=r?`Par ${h.par}${h.si?' · index '+h.si:''}${h.m?' · '+toU(h.m)+' '+(u==='yd'?'yards':'metres')+(h.am||h.um?'':h.c?' on the card':''):' · add the length below'}`:'Pick your course below and start your round';
  setV('left',toU(S.left));$('ulabel').textContent=u==='yd'?'yards':'metres';for(const i of['u2','u3'])$(i).textContent=u;
  setV('wmph',S.mph);$('lie').value=S.lie;$('elev').value=S.elev;holeSvg(h?.m||(S.left<200?S.left*1.6:S.left));
@@ -1415,6 +1415,8 @@ html body #t-play.idle #start #copts:not(#x):not(#y):not(#z) :is(button,button *
 html body #toast:not(#x):not(#y):not(#z){background:#fff!important;border:1px solid #0c3320!important}
 html body #toast:not(#x):not(#y):not(#z) *{color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
 html body main p.one:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u),html body main p.one:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u) *{background-color:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
+#t-play:not(.idle) #hname[data-course]:not([data-course=""])::before{content:attr(data-course);display:block;font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;letter-spacing:.04em;text-transform:none;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;margin:0 auto 2px}
+#t-play.on:has(#hname[data-course]:not([data-course=""])) #hsub{top:75px!important}
 html body #t-play.on #cardsec:not(#x):not(#y):not(#z) :is(input,select){background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
 </style>
 </body></html>
