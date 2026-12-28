@@ -289,6 +289,9 @@ $('lead').onclick=e=>{const j=e.target.dataset.px;if(j==null)return;const{id,...
 for(const [i,k,a,z] of[['erat','rating',50,80],['eslo','slope',55,155]])$(i).onchange=e=>{const v=num(e.target.value,a,z,0);saveRound(o=>{o[k]=v;const l=ls0('golf-ratings')||{};l[o.course]={rating:o.rating||0,slope:o.slope||0};try{localStorage.setItem('golf-ratings',JSON.stringify(l))}catch{}})};
 const cardText=r=>`${r.course||'Golf'}, ${new Date(r.at).toLocaleDateString()}\n`+people(r).map(p=>`${p.name}: ${p.s} (${toPar(p.vp)}), ${p.pt} points\n${r.holes.map(h=>p.get(h)||'-').join(' ')}`).join('\n');
 const friendText=(r,j)=>{const p=people(r)[j],d=r.holes.map((h,i)=>p.get(h)?`Hole ${i+1} (par ${h.par}): ${p.get(h)}`:'').filter(Boolean);return`${p.name}'s scorecard\n${r.course||'Golf'}, ${new Date(r.at).toLocaleDateString()}\n${d.join('\n')}\nTotal ${p.s} (${toPar(p.vp)}), ${p.pt} points`};
+/* video demonstrations open in YouTube; nothing is copied into the app */
+function wvid(name){let a=$('wvid');if(!a){$('whow').closest('section').insertAdjacentHTML('beforeend','<div id="wvidbox" class="stack"><a id="wvid" class="vlink" target="_blank" rel="noopener"></a><a class="vlink" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=FBQjnEAp8iI">Full warm-up video: Titleist</a><a class="vlink" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=NmG-4dWDDF4">Full warm-up video: before a round</a><p class="sm" style="margin:0">Videos open in YouTube and need signal.</p></div>');a=$('wvid')}
+ a.href='https://www.youtube.com/results?search_query='+encodeURIComponent('golf warm up '+name.toLowerCase());a.textContent='Watch videos: '+name}
 async function shareCard(r){shareText(cardText(r))}
 async function shareText(t){
  try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Scorecard copied.')}}catch(e){if(e.name!=='AbortError')toast('Couldn’t share it.')}}
@@ -506,7 +509,7 @@ function drawWarm(){const s=wset();wi=Math.min(wi,s.length);const w=s[wi],tot=s.
  $('wname').textContent=w?w[0]:'You’re warm';$('wsec').textContent=w?(wl||w[1]):'Done';$('wtip').textContent=w?w[2]:'Head to the range or the first tee.';$('wgo').textContent=!w?'Start again':won?'Pause':'Start';
  $('wmode').innerHTML=[['full','Full'],['quick','Short on time']].map(([k,n])=>`<button data-k="${k}" aria-pressed="${S.wmode===k}">${n}</button>`).join('');
  $('wt').textContent=`Stretches, about ${Math.round(tot/60)} minutes`;$('wlist').innerHTML=s.map((x,i)=>`<li class="${i===wi?'on':i<wi?'done':''}"><button data-w="${i}">${wfig(x[0])}<span><strong>${x[0]}</strong>${x[1]} seconds</span></button></li>`).join('');
- $('wart').innerHTML=wfig(w?w[0]:'March on the spot',!!w);$('whow').innerHTML=(w&&WH[w[0]]||[]).map(t=>`<li>${t}</li>`).join('');$('wtip').hidden=!!w;$('wprog').style.width=(s.length?wi/s.length*100:0)+'%'}
+ $('wart').innerHTML=wfig(w?w[0]:'March on the spot',!!w);$('whow').innerHTML=(w&&WH[w[0]]||[]).map(t=>`<li>${t}</li>`).join('');$('wtip').hidden=!!w;wvid(w?w[0]:'March on the spot');$('wprog').style.width=(s.length?wi/s.length*100:0)+'%'}
 $('wlist').onclick=e=>{const b=e.target.closest('[data-w]');if(b){won=false;wgo(+b.dataset.w);scrollTo(0,0)}};
 const wgo=i=>{const s=wset();wi=Math.max(0,Math.min(s.length,i));wl=s[wi]?.[1]||0;wend=Date.now()+wl*1000;if(!s[wi])won=false;drawWarm()};
 $('wgo').onclick=()=>{if(!wset()[wi]){wgo(0);won=true;drawWarm();return}won=!won;if(!wl)wl=wset()[wi][1];wend=Date.now()+wl*1000;drawWarm()};
@@ -1427,6 +1430,10 @@ html body main p.one:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u),htm
 /* the wind streaks sit over the map, so their layer must stay see-through */
 html body #t-play #windfx#windfx:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s),html body #t-play #windfx#windfx:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s) div{background:transparent!important}
 #past .row{flex-wrap:wrap}#past .row select{flex:1 0 160px}
+#wvidbox{margin-top:10px}
+html body #t-warm #wvidbox:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u){background:transparent!important}
+html body #t-warm #wvidbox:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u) p{color:#fff!important;-webkit-text-fill-color:#fff!important;background:transparent!important}
+html body #t-warm a.vlink.vlink:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u){display:block;text-align:center;padding:12px;border-radius:10px;font-weight:600;text-decoration:none;background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
 html body #t-play.on #cardsec:not(#x):not(#y):not(#z) :is(input,select){background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
 </style>
 </body></html>
