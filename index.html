@@ -316,6 +316,64 @@ async function askClaude(){const q=$('qtext').value.trim(),o=$('qstat');if(!q){o
  catch(e){o.textContent=e?.code==='key'?'That API key wasn’t accepted.':e?.code==='credit'?'Your API account is out of credit.':'Couldn’t reach Claude. Check your signal and try again.'}finally{$('qmore').disabled=false}}
 $('p-check').insertAdjacentHTML('afterbegin','<section class="stack" id="qsec"><h2>Ask a question</h2><label>Your golf problem<textarea id="qtext" rows="3" placeholder="Why are my 4 irons low and short?"></textarea></label><button class="go" id="qgo">Get an answer</button><div id="qans" hidden></div><button id="qmore">Ask Claude for more</button><p class="sm" id="qstat" role="status" style="margin:0"></p></section>');
 $('qgo').onclick=()=>{const q=$('qtext').value.trim();if(!q){$('qstat').textContent='Type your question first.';return}$('qstat').textContent='';askLocal(q)};$('qmore').onclick=askClaude;
+/* caddie: quick advice for the shot in front of you, spoken back. Works without signal */
+function caddie(q){const u=U(),t=' '+q.toLowerCase()+' ',nm=t.match(/(\d{2,3})\s*(y|m\b|met)/)||t.match(/\b(\d{2,3})\b(?!\s*(mph|k|cm|foot|feet|ft))/),
+ m=nm?+nm[1]*(u==='yd'?.9144:1):(round()&&S.left?S.left:0),clubs=bag().filter(c=>c.id!=='putter').sort((a,b)=>a.m-b.m),
+ fit=x=>clubs.find(c=>c.m>=x*.97)||clubs.at(-1),up=(c,n)=>clubs[Math.min(clubs.length-1,clubs.indexOf(c)+n)],dn=(c,n)=>clubs[Math.max(0,clubs.indexOf(c)-n)],
+ say=[],has=re=>re.test(t),far=m?fit(m):null,dist=m?`${Math.round(toU(m))} ${u==='yd'?'yards':'metres'}`:'';
+ if(!clubs.length)return'Add your clubs first, on the Clubs page.';
+ if(has(/green ?side|chip|fringe|just off/)||(m&&m<28&&!has(/bunker|sand|tree|branch/)))say.push('Keep it on the ground if nothing is in the way. Putter if the grass is short, otherwise chip with a 9 iron or wedge, weight forward.');
+ else if(has(/tree|branch|bush|hedge|in the way|blocked|block/)){
+  if(has(/under|low branch/))say.push(`Go under it. Take a ${fit(m*1.4||110).name}, ball back in your stance, hands ahead, half swing and a short finish. It will run.`);
+  else{say.push('Safest: chip out sideways or to the side of the tree with a clear line, then play from there.');
+   if(m)say.push(`Over it: only if the tree is well ahead of you and not tall. Your highest club that gets ${dist} is the ${far.name}. If the tree is close, you will not clear it.`);
+   say.push(`Under it: if there is a gap below the branches, punch a ${fit(m*1.4||110).name} with a half swing.`,'If you are not sure you can do it 7 times out of 10, take the safe one.')}}
+ else if(has(/bunker|sand|trap/)){if(m&&m<45)say.push('Greenside bunker: open the face, ball forward, hit the sand about two inches behind it and keep swinging.');else say.push(`Fairway bunker: first make sure you clear the lip. ${far?`Take one more club, the ${up(far,1).name}`:'Take one more club'}, grip down, keep your legs quiet and hit the ball before the sand. If the lip is high, take a wedge and just get out.`)}
+ else if(has(/water|pond|lake|river|ditch|stream|carry|out of bounds|o b\b/))say.push(far?`If you need to carry it, take the ${up(far,1).name} and make a smooth swing.`:'Take one club more than you need to carry it.','If your normal strike would not clearly make it, lay up short of the trouble with a club you trust.');
+ else if(has(/rough|long grass|thick/))say.push(has(/deep|really|thick|very/)?'Deep rough: take a wedge and get it back to the fairway. Grip firmly and hit down.':far?`In light rough take the ${far.name}, grip firmly, and expect it to come out lower and run.`:'Grip firmly, use more loft and expect more run.');
+ else if(has(/into (the )?wind|against|head ?wind|windy/))say.push(far?`Into the wind: take the ${up(far,has(/strong|very/)?2:1).name}, ball a little back, and swing easy. Swinging hard makes it climb.`:'Take one or two more clubs and swing easy.');
+ else if(has(/down ?wind|wind behind|helping/))say.push(far?`Wind behind: the ${dn(far,1).name} should do it, and allow for more run.`:'Take one club less and allow for run.');
+ else if(has(/up ?hill/))say.push(far?`Uphill: take the ${up(far,1).name}. Set your shoulders with the slope.`:'Take one more club and set your shoulders with the slope.');
+ else if(has(/down ?hill/))say.push(far?`Downhill: take the ${dn(far,1).name}. It flies lower and runs. Set your shoulders with the slope and keep turning down it.`:'Take one club less and set your shoulders with the slope.');
+ else if(has(/above my feet/))say.push('Ball above your feet: grip down and aim a bit right for a right-hander, as it tends to go left.');
+ else if(has(/below my feet/))say.push('Ball below your feet: bend your knees more, stay down, and aim a bit left for a right-hander.');
+ else if(has(/divot|bare|hard ground|mud/))say.push('Ball a touch back, hands ahead, and strike the ball first. Take one more club and swing three quarters.');
+ else if(m)say.push(`${dist}: take the ${far.name} and aim at the middle of the green.`,far.m>m*1.08?'It is a bit more than you need, so grip down and swing smoothly.':'');
+ else say.push('Tell me the distance and what is in the way, for example: 100 yards, tall tree in front.');
+ if(P().hand==='L')return say.join(' ').replace(/a bit (right|left) for a right-hander/g,(x,d)=>'a bit '+(d==='right'?'left':'right'));
+ return say.filter(Boolean).join(' ')}
+function cadOpen(){let o=$('cad');if(!o){document.body.insertAdjacentHTML('beforeend',`<div id="cad" role="dialog" aria-label="Ask the caddie"><div class="cadin"><div class="cadtop"><h2>Ask the caddie</h2><button id="cadx">Close</button></div><button id="cadmic">Tap and talk</button><textarea id="cadq" rows="2" placeholder="100 yards, tall tree in the way"></textarea><button id="cadgo">What should I do?</button><div id="cada" role="status" hidden></div><div class="cadchips">${['Tree in the way','In a bunker','Water ahead','In the rough','Into the wind','Ball above my feet'].map(x=>`<button data-c="${x}">${x}</button>`).join('')}</div><button id="cadc">Ask Claude instead</button><p class="sm">Built-in advice from your club distances. Club advice isn’t allowed in competition rounds.</p></div></div>`);o=$('cad');
+  $('cadx').onclick=()=>{o.hidden=true;try{speechSynthesis.cancel()}catch{}};
+  const go=()=>{const q=$('cadq').value.trim();if(!q)return;const a=caddie(q);$('cada').hidden=false;$('cada').textContent=a;try{speechSynthesis.cancel();const v=new SpeechSynthesisUtterance(a);v.lang='en-IE';speechSynthesis.speak(v)}catch{}};
+  $('cadgo').onclick=go;o.querySelector('.cadchips').onclick=e=>{const c=e.target.dataset.c;if(c){$('cadq').value=c;go()}};
+  $('cadmic').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition,fail=()=>{$('cadmic').textContent='Use the mic on your keyboard';$('cadq').focus()};if(!R)return fail();
+   try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '));const h=new R();h.lang='en-IE';$('cadmic').textContent='Listening…';h.onresult=e=>{$('cadq').value=e.results[0][0].transcript;$('cadmic').textContent='Tap and talk';go()};h.onerror=fail;h.onend=()=>{if($('cadmic').textContent==='Listening…')$('cadmic').textContent='Tap and talk'};h.start()}catch{fail()}};
+  $('cadc').onclick=async()=>{const q=$('cadq').value.trim()||'What should I do with this shot?',t=askPrompt(q+(round()?` I am on hole ${S.hole+1}, about ${Math.round(toU(S.left))} ${U()} to go.`:'')+' I am on the course now, so answer in three short sentences.');try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Question copied.')}}catch(e){}}}
+ o.hidden=false}
+function cadButton(){if($('cadbtn'))return;document.querySelector('#t-play .hero').insertAdjacentHTML('beforeend','<button id="cadbtn" type="button">Caddie</button>');$('cadbtn').onclick=cadOpen}
+/* score sounds, made on the phone. Played once you stop tapping, so each hole gets one */
+let actx,sndT;const sndOn=()=>localStorage.getItem('golf-sound')!=='off';
+// [pitch, start, length] for each result
+const SND={ace:[[523,0,.15],[659,.12,.15],[784,.24,.15],[1047,.36,.15],[784,.52,.12],[1047,.64,.6]],eagle:[[523,0,.14],[659,.12,.14],[784,.24,.14],[1047,.36,.5]],birdie:[[1568,0,.09],[2093,.11,.09],[1760,.24,.09],[2349,.35,.18]],
+par:[[659,0,.18],[880,.16,.3]],bogey:[[440,0,.22],[370,.22,.35]],worse:[[311,0,.3],[277,.3,.3],[220,.6,.7]]};
+const sndName=(st,par)=>st===1?'ace':st-par<=-2?'eagle':st-par===-1?'birdie':st===par?'par':st-par===1?'bogey':'worse';
+function sndPlay(k){if(!actx)return;if(own[k]){const n=actx.createBufferSource();n.buffer=own[k];n.connect(actx.destination);n.start(0,0,6);return}const t0=actx.currentTime+.02;for(const[f,at,len]of SND[k]){const o=actx.createOscillator(),g=actx.createGain();o.type=k==='worse'?'sawtooth':k==='bogey'?'square':'triangle';o.frequency.setValueAtTime(f,t0+at);if(k==='worse')o.frequency.linearRampToValueAtTime(f*.92,t0+at+len);
+ g.gain.setValueAtTime(0,t0+at);g.gain.linearRampToValueAtTime(k==='bogey'||k==='worse'?.12:.25,t0+at+.02);g.gain.exponentialRampToValueAtTime(.001,t0+at+len);o.connect(g).connect(actx.destination);o.start(t0+at);o.stop(t0+at+len+.02)}}
+function sndWake(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume()}catch{}}
+function soundSoon(){clearTimeout(sndT);if(!sndOn())return;sndWake();sndT=setTimeout(()=>{const h=round()?.holes[S.hole];if(h?.strokes)sndPlay(sndName(h.strokes,h.par))},1500)}
+// your own sound for a result: kept in this phone's storage only, never uploaded
+const own={},ownRaw={},sndDb=()=>new Promise((ok,no)=>{const q=indexedDB.open('golf-sounds',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const sndStore=async(mode,f)=>{const d=await sndDb();return new Promise((ok,no)=>{const t=d.transaction('s',mode),q=f(t.objectStore('s'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)})};
+async function sndDecode(k){sndWake();if(!actx||!ownRaw[k]||own[k])return;try{own[k]=await new Promise((ok,no)=>actx.decodeAudioData(ownRaw[k].slice(0),ok,no))}catch{delete ownRaw[k];toast('That file couldn’t be played. Try an MP3 or M4A.')}}
+document.addEventListener('pointerdown',()=>{if(Object.keys(ownRaw).some(k=>!own[k]))Object.keys(ownRaw).forEach(sndDecode)},{passive:true});
+(async()=>{try{for(const k in SND){const b=await sndStore('readonly',o=>o.get(k));if(b)ownRaw[k]=b}sndMarks()}catch{}})();
+function sndMarks(){for(const b of document.querySelectorAll('#sndown [data-x]'))b.hidden=!ownRaw[b.dataset.x]}
+$('autoh').closest('section').insertAdjacentHTML('beforeend','<label class="row" style="display:flex"><input id="sndbox" type="checkbox" style="width:24px;min-height:24px;margin:0">Play a sound for each score</label><div id="sndtry" class="row">'+[['ace','Hole in one'],['eagle','Eagle'],['birdie','Birdie'],['par','Par'],['bogey','Bogey'],['worse','Double or worse']].map(x=>`<button data-s="${x[0]}">${x[1]}</button>`).join('')+'</div><details id="sndown"><summary>Use my own sounds</summary>'+[['ace','Hole in one'],['eagle','Eagle'],['birdie','Birdie'],['par','Par'],['bogey','Bogey'],['worse','Double or worse']].map(x=>`<div class="row" style="align-items:center"><label class="pick">${x[1]}: choose a sound<input type="file" data-o="${x[0]}" accept="audio/*,video/*,.mp3,.m4a,.wav"></label><button data-x="${x[0]}" hidden>Use built-in</button></div>`).join('')+'<p class="sm">Saved on this phone only. The first 6 seconds play.</p></details>');
+$('sndown').onchange=async e=>{const k=e.target.dataset.o,f=e.target.files?.[0];if(!k||!f)return;if(f.size>8e6){toast('That file is too big. Pick a short clip.');return}try{ownRaw[k]=await f.arrayBuffer();delete own[k];await sndDecode(k);if(own[k]){await sndStore('readwrite',o=>o.put(ownRaw[k],k));sndPlay(k);toast('Sound saved.')}}catch{toast('Couldn’t save that sound.')}e.target.value='';sndMarks()};
+$('sndown').onclick=async e=>{const k=e.target.dataset.x;if(!k)return;delete own[k];delete ownRaw[k];try{await sndStore('readwrite',o=>o.delete(k))}catch{}sndMarks()};
+sndMarks();
+$('sndbox').checked=sndOn();$('sndbox').onchange=e=>localStorage.setItem('golf-sound',e.target.checked?'on':'off');$('sndtry').onclick=e=>{const k=e.target.dataset.s;if(k){sndWake();sndPlay(k)}};
+$('t-games').insertAdjacentHTML('afterbegin','<section class="stack"><h2>In-game advice</h2><p style="margin:0">Say or type the shot you have, and get what to do.</p><button class="go" id="cadgames">Ask the caddie</button></section>');$('cadgames').onclick=()=>cadOpen();
 async function shareCard(r){shareText(cardText(r))}
 async function shareText(t){
  try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Scorecard copied.')}}catch(e){if(e.name!=='AbortError')toast('Couldn’t share it.')}}
@@ -386,7 +444,7 @@ function holeSvg(total){
 function drawPlay(){
  const r=round(),u=U();if(r&&S.hole>=r.holes.length)S.hole=0;gpsApply();const h=r?.holes[S.hole];
  $('prev').style.visibility=$('next').style.visibility=r?'':'hidden';$('inround').hidden=!r;$('start').hidden=!!r;
- $('t-play').classList.toggle('idle',!r);$('hname').textContent=r?'Hole '+(S.hole+1):'Ready to play?';$('hname').dataset.course=r?.course||'';
+ $('t-play').classList.toggle('idle',!r);$('hname').textContent=r?'Hole '+(S.hole+1):'Ready to play?';$('hname').dataset.course=r?.course||'';cadButton();
  $('hsub').textContent=r?`Par ${h.par}${h.si?' · index '+h.si:''}${h.m?' · '+toU(h.m)+' '+(u==='yd'?'yards':'metres')+(h.am||h.um?'':h.c?' on the card':''):' · add the length below'}`:'Pick your course below and start your round';
  setV('left',toU(S.left));$('ulabel').textContent=u==='yd'?'yards':'metres';for(const i of['u2','u3'])$(i).textContent=u;
  setV('wmph',S.mph);$('lie').value=S.lie;$('elev').value=S.elev;holeSvg(h?.m||(S.left<200?S.left*1.6:S.left));
@@ -426,7 +484,7 @@ $('slog').onclick=()=>{const club=$('sclub').value,m=toM(num($('sdist').value,1,
  S.left=Math.max(1,Math.abs(pl-m));S.lie='fw';$('sdist').value='';
  saveHole(h=>{h.shots.push({club,m,...(G.geo?.live?{p:{lat:G.pos.lat,lon:G.pos.lon}}:{})});h.strokes=(h.strokes||0)+1;h.left=S.left});
  toast(`${cn(club)} ${toU(m)} added.${G.geo?.live&&G.auto?'':` ${toU(S.left)} ${U()} left.`}`,()=>{const{id,...o}=before;put(id,o);if(sid)del(sid);S.left=pl;S.lie=lie})};
-const bump=(k,d)=>{saveHole(h=>{h[k]=Math.max(0,Math.min(20,(h[k]||0)+d));if((h.putts||0)>(h.strokes||0))k==='putts'?h.strokes=h.putts:h.putts=h.strokes});endSoon()};
+const bump=(k,d)=>{saveHole(h=>{h[k]=Math.max(0,Math.min(20,(h[k]||0)+d));if((h.putts||0)>(h.strokes||0))k==='putts'?h.strokes=h.putts:h.putts=h.strokes});soundSoon();endSoon()};
 // When every hole has a score, the scorecard comes up by itself, a few seconds after the last tap.
 let endT,endSeen;
 function endSoon(){clearTimeout(endT);const r=round();if(r&&endSeen!==r.id&&r.holes.every(h=>h.strokes))endT=setTimeout(endCard,4000)}
@@ -1477,6 +1535,15 @@ html body #t-warm a.vlink.vlink:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):
 html body main #plist#plist a.vlink:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u){display:inline-block;padding:9px 16px;border-radius:10px;font-weight:600;text-decoration:none;background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
 #qsec textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid #ffffff80}
 html body main #qsec#qsec textarea:not(#x):not(#y):not(#z){background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
+#t-play.idle #cadbtn,#t-play.setting #cadbtn{display:none!important}
+html body #t-play #cadbtn#cadbtn:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u){position:absolute;z-index:3;top:122px;left:12px;width:auto;min-height:44px;padding:10px 16px;border-radius:999px;background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important;border:2px solid #14b858!important;font-weight:700}
+#cad{position:fixed;inset:0;z-index:30;overflow:auto;background:#14532d;color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 30px}#cad[hidden]{display:none}
+.cadin{max-width:520px;margin:auto;display:flex;flex-direction:column;gap:12px}.cadtop{display:flex;justify-content:space-between;align-items:center}.cadtop h2{margin:0;color:#fff}
+html body #cad#cad button:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u){background:#ffffff26!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #ffffff66!important;border-radius:12px;min-height:46px;font-weight:600;padding:10px 14px}
+html body #cad#cad button#cadmic:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u),html body #cad#cad button#cadgo:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u){background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
+#cad textarea{font:inherit;font-size:17px;padding:10px;border-radius:12px;border:0;background:#fff;color:#0c3320}
+#cada{background:#fff;color:#0c3320;border-radius:14px;padding:14px;font-size:19px;line-height:1.45;font-weight:600}
+.cadchips{display:flex;flex-wrap:wrap;gap:8px}
 html body #t-play.on #cardsec:not(#x):not(#y):not(#z) :is(input,select){background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
 </style>
 </body></html>
