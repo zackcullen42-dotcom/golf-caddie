@@ -287,7 +287,9 @@ $('padd').onclick=()=>{if(full((round().players||[]).length))return;const p=mkP(
 $('pscore').onclick=e=>{const d=e.target.dataset;if(d.pj!=null)saveHole((h,o)=>{h.ps=o.players.map((_,i)=>h.ps?.[i]||0);h.ps[d.pj]=Math.max(0,Math.min(20,(h.ps[d.pj]||(d.d>0?h.par-1:0))+ +d.d))})};
 $('lead').onclick=e=>{const j=e.target.dataset.px;if(j==null)return;const{id,...o}=round();saveRound(x=>{x.players.splice(+j,1);x.holes.forEach(h=>h.ps?.splice(+j,1))});toast('Player removed.',()=>put(id,o))};
 for(const [i,k,a,z] of[['erat','rating',50,80],['eslo','slope',55,155]])$(i).onchange=e=>{const v=num(e.target.value,a,z,0);saveRound(o=>{o[k]=v;const l=ls0('golf-ratings')||{};l[o.course]={rating:o.rating||0,slope:o.slope||0};try{localStorage.setItem('golf-ratings',JSON.stringify(l))}catch{}})};
-async function shareCard(r){const t=`${r.course||'Golf'}, ${new Date(r.at).toLocaleDateString()}\n`+people(r).map(p=>`${p.name}: ${p.s} (${toPar(p.vp)}), ${p.pt} points\n${r.holes.map(h=>p.get(h)||'-').join(' ')}`).join('\n');
+const cardText=r=>`${r.course||'Golf'}, ${new Date(r.at).toLocaleDateString()}\n`+people(r).map(p=>`${p.name}: ${p.s} (${toPar(p.vp)}), ${p.pt} points\n${r.holes.map(h=>p.get(h)||'-').join(' ')}`).join('\n');
+async function shareCard(r){shareText(cardText(r))}
+async function shareText(t){
  try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Scorecard copied.')}}catch(e){if(e.name!=='AbortError')toast('Couldn’t share it.')}}
 const jump=i=>$(i).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 $('addscore').onclick=()=>jump('cardsec');$('t-shot').onclick=()=>jump('logsec');$('t-card').onclick=()=>jump('cardsec');$('t-zoom').onclick=()=>{G.pan=null;drawPlay()};$('t-zoom').hidden=true;$('t-zoom').setAttribute('aria-label','Centre the hole');$('t-zoom').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';$('t-set').onclick=()=>$('wrong').click();$('gpsgo2').onclick=()=>$('gpsgo').click();
@@ -416,6 +418,8 @@ $('finish').onclick=()=>{const r=round();if(!r.holes.some(h=>h.strokes)){toast('
   $('fask').onclick=e=>{const k=e.target.dataset.k;if(k===undefined)return;$('fask').hidden=true;$('finish').parentElement.hidden=false;const r=round();if(!k||!r)return;const{id,...o}=r;gk=k==='scr'?k:catOf(o);put(id,{...o,scr:k==='scr',done:true,hcp:hcR(r)});draw();toast(`Saved to ${KN[gk]} in Games.`,()=>put(id,o))}}
  $('fask').hidden=false;$('finish').parentElement.hidden=true;$('fask').scrollIntoView({block:'center'})};
 $('scrap').onclick=()=>{const{id,...o}=round();del(id);draw();toast('Round finished without saving.',()=>put(id,o))};
+$('past').insertAdjacentHTML('beforebegin','<button id="allnotes">Save all scorecards to Notes</button><p class="sm" style="margin:0">Pick Notes in the menu that opens.</p>');
+$('allnotes').onclick=()=>{const l=all('round').filter(x=>x.done);l.length?shareText('Golf scorecards\n\n'+l.map(cardText).join('\n\n')):toast('No saved scorecards yet.')};
 $('past').onclick=e=>{if(e.target.dataset.mv)return;const z=e.target.dataset.sr;if(z)shareCard({id:z,...D.get(z)});const i=e.target.dataset.rd;if(i){const o=D.get(i);del(i);draw();toast('Round deleted.',()=>put(i,o))}};
 $('lookup').onclick=async()=>{const c=$('course').value.trim(),n=+$('nh').value;if(!c){$('lookout').textContent='Type the course name first.';$('course').focus();return}
  const b=$('lookup');b.disabled=true;$('lookout').textContent='Searching the web for the scorecard. This can take a minute…';
