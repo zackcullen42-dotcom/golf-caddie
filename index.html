@@ -468,8 +468,21 @@ const PR=[
 function stance(p,w,an){const L=P().hand==='L',f=100-w,b=f+p*2*w;
  return`<svg viewBox="0 0 200 150" role="img" aria-label="Feet, ball position and swing path from above"><g ${L?'transform="translate(200 0) scale(-1 1)"':''}><path d="M190 52H14" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 5"/><path d="M20 45l-9 7 9 7" fill="none" stroke="#fff" stroke-width="2"/><g transform="rotate(${an} ${b} 52)"><path d="M${b+62} 52H${b-48}" stroke="#f0dfae" stroke-width="7" opacity=".8"/><path d="M${b-40} 43l-12 9 12 9" fill="none" stroke="#f0dfae" stroke-width="5"/></g><ellipse cx="${f}" cy="112" rx="9" ry="21" fill="#082921" transform="rotate(-12 ${f} 112)"/><ellipse cx="${100+w}" cy="112" rx="9" ry="21" fill="#082921" transform="rotate(5 ${100+w} 112)"/><circle cx="${b}" cy="52" r="7" fill="#fff" stroke="#082921" stroke-width="1.5"/></g><text x="${L?192:8}" y="34" text-anchor="${L?'end':'start'}" fill="#fff" font-size="13" font-family="Barlow">Target</text></svg>`}
 let openDrill='';
-function drawPractice(){const q=$('psearch').value.trim().toLowerCase(),l=PR.filter(s=>!q||JSON.stringify(s).toLowerCase().includes(q));
- $('plist').innerHTML=l.map(s=>`<details class="item" data-p="${s[0]}" ${openDrill===s[0]?'open':''}><summary><h3>${s[1]}</h3></summary><div class="shot">${stance(s[3],s[4],s[5])}<ul>${s[6].map(x=>`<li>${x}</li>`).join('')}</ul></div>${s[7].map(d=>`<p><b>${d[0]}.</b> ${d[1]}</p>`).join('')}<p class="one"><b>Test:</b> ${s[8]}</p></details>`).join('')||'<p>No shots match that. Try a club or a miss, such as slice.</p>'}
+// one point per shot, from the coaching summarised in the coach's guide
+const PTIP={driver:'Turn your chest going back and let your arms stop when your shoulders stop. A shorter backswing that stays in balance beats a long one.',
+wood:'Start the club back with arms, hands and chest together, keeping the shape you made at setup.',
+iron:'Start down by moving pressure into your front foot, then let the arms follow. Ball first, then turf.',
+wedge:'Build your swing from small wedge shots. Keep your back arm in front of your body and match the length back and through.',
+chip:'Hold the club more in your fingers than your palm, with light arms, and let your chest do the moving.',
+pitch:'Keep turning so your chest faces the target at the finish. Stopping your body makes the hands flick.',
+bunker:'Settle your feet, then make a full, steady swing through the sand. Slowing down is what leaves it in.',
+putt:'Do a few minutes often. Short putts with a gate show a crooked stroke quickly.',
+punch:'Swing at an easy tempo. Swinging harder adds spin and sends it higher.',
+draw:'Keep your back arm in front of you and finish on your front foot. Change your aim first, not your swing.',
+fade:'Change your aim first, not your swing, and hold your finish to check your balance.'};
+function drawPractice(){
+ if(!$('pplan'))$('plist').insertAdjacentHTML('beforebegin','<p id="pplan" class="one"><b>A 6-minute session:</b> pick one shot. Spend 2 minutes on the setup, 3 on one drill, then 1 on the test. Little and often works best.</p>');const q=$('psearch').value.trim().toLowerCase(),l=PR.filter(s=>!q||JSON.stringify(s).toLowerCase().includes(q));
+ $('plist').innerHTML=l.map(s=>`<details class="item" data-p="${s[0]}" ${openDrill===s[0]?'open':''}><summary><h3>${s[1]}</h3></summary><div class="shot">${stance(s[3],s[4],s[5])}<ul>${s[6].map(x=>`<li>${x}</li>`).join('')}</ul></div><p class="ptip"><b>Coach’s tip.</b> ${PTIP[s[0]]}</p>${s[7].map((d,i)=>`<div class="drill"><b>Drill ${i+1}: ${d[0]}</b><p>${d[1]}</p><a class="vlink" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent('golf '+s[1].toLowerCase()+' '+d[0].toLowerCase()+' drill #shorts')}">Watch Shorts</a></div>`).join('')}<p class="one"><b>Test:</b> ${s[8]}</p></details>`).join('')||'<p>No shots match that. Try a club or a miss, such as slice.</p>'}
 $('psearch').oninput=drawPractice;$('plist').addEventListener('toggle',e=>{if(e.target.open)openDrill=e.target.dataset.p;else if(openDrill===e.target.dataset.p)openDrill=''},true);
 /* ---------- warm up ---------- */
 const W=[['March on the spot',45,'Lift your knees and swing your arms to get warm.',1],['Shoulder circles',30,'Big slow circles, half forward and half back.',1],['Arms across',30,'Swing both arms wide open, then across your chest.',0],['Hip circles',30,'Hands on hips. Change direction halfway.',1],['Leg swings',40,'Hold a club for balance. Swing each leg front to back, 20 seconds a side.',1],['Body turns',40,'Club across your shoulders. Turn back and through in golf posture.',1],['Side bends',30,'Club overhead in both hands. Lean gently side to side.',0],['Lunge and turn',40,'Step into a small lunge and turn over the front leg. Swap sides.',0],['Hamstring hinge',30,'Soft knees, flat back. Hinge at the hips and come up tall.',0],['Wrist circles',20,'Both ways, then open and close your hands.',0],['Slow swings',40,'Half swings with a wedge, growing to three quarters.',1]];
@@ -1434,6 +1447,8 @@ html body #t-play #windfx#windfx:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s)
 html body #t-warm #wvidbox:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u){background:transparent!important}
 html body #t-warm #wvidbox:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u) p{color:#fff!important;-webkit-text-fill-color:#fff!important;background:transparent!important}
 html body #t-warm a.vlink.vlink:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u){display:block;text-align:center;padding:12px;border-radius:10px;font-weight:600;text-decoration:none;background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
+#plist .drill{border-top:1px solid #ffffff40;padding:10px 0}#plist .drill p{margin:6px 0 8px}#plist .ptip{margin:10px 0}
+html body main #plist#plist a.vlink:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u){display:inline-block;padding:9px 16px;border-radius:10px;font-weight:600;text-decoration:none;background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
 html body #t-play.on #cardsec:not(#x):not(#y):not(#z) :is(input,select){background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
 </style>
 </body></html>
