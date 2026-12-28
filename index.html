@@ -1234,7 +1234,7 @@ drawFocus();drawMarks();draw();drawWarm();go(S.tab);hot?.snapshot?.(()=>({...S})
 #t-play.on .hero>#addscore{background:var(--volt)!important;color:#082921!important}
 nav button,nav a{color:#fff!important}
 nav [aria-current],nav [aria-selected="true"],nav [aria-pressed="true"],nav .on{color:var(--volt)!important;border-color:var(--volt)!important}
-#windfx i{background:linear-gradient(#14b858,#14b85800)!important;filter:none!important}
+
 .on #mover circle[stroke="#fff"]{stroke:var(--volt)}
 #cardsec{background:#082921!important}
 #scorehd,#pcard .grid b,#pcard li strong,#pcard .under strong{color:var(--volt)!important}
@@ -1417,6 +1417,8 @@ html body #toast:not(#x):not(#y):not(#z) *{color:#0c3320!important;-webkit-text-
 html body main p.one:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u),html body main p.one:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s):not(#u) *{background-color:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
 #t-play:not(.idle) #hname[data-course]:not([data-course=""])::before{content:attr(data-course);display:block;font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;letter-spacing:.04em;text-transform:none;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;margin:0 auto 2px}
 #t-play.on:has(#hname[data-course]:not([data-course=""])) #hsub{top:75px!important}
+/* the wind streaks sit over the map, so their layer must stay see-through */
+html body #t-play #windfx#windfx:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s),html body #t-play #windfx#windfx:not(#x):not(#y):not(#z):not(#q):not(#r):not(#s) div{background:transparent!important}
 html body #t-play.on #cardsec:not(#x):not(#y):not(#z) :is(input,select){background:#fff!important;color:#0c3320!important;-webkit-text-fill-color:#0c3320!important}
 </style>
 </body></html>
