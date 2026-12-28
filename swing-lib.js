@@ -113,12 +113,37 @@ function measure(PH,asp,view){
  if(view==='Down the line'){
   const hands=mid(A,15,16),ank=mid(A,27,28),s=Math.sign(hands.x-ank.x)||1; // ball side
   const lean=f=>{const a=mid(f,11,12),b=mid(f,23,24);return Math.atan2((a.x-b.x)*s,b.y-a.y)*deg};
+  const seen=(f,ids)=>ids.every(i=>(f.p[i][3]??1)>=.5);
   M.spine=lean(A);M.stand=lean(A)-lean(I);M.spineTop=lean(T)-lean(A);
-  M.hips=(mid(I,23,24).x-mid(A,23,24).x)*s/H*100;const kn=f=>(ang(g(f,23),g(f,25),g(f,27))+ang(g(f,24),g(f,26),g(f,28)))/2;M.knee=180-kn(A);
+  M.hips=(mid(I,23,24).x-mid(A,23,24).x)*s/H*100;const kn=f=>(ang(g(f,23),g(f,25),g(f,27))+ang(g(f,24),g(f,26),g(f,28)))/2;if(seen(A,[23,24,25,26,27,28]))M.knee=180-kn(A);
  }else{
   // target side: hands go away from the target in the backswing
   const s=-Math.sign(mid(T,15,16).x-mid(A,23,24).x)||1,L=g(A,27).x*s>g(A,28).x*s?1:0,lead=L?[11,13,15,23]:[12,14,16,24];
   M.sway=-(head(T).x-head(A).x)*s/H*100;M.slide=(head(I).x-head(A).x)*s/H*100;M.leadHip=(g(I,lead[3]).x-g(A,lead[3]).x)*s/H*100;M.hipSway=-(mid(T,23,24).x-mid(A,23,24).x)*s/H*100;
+  // the next three are only reported when the joints are clearly in view
+  const sure=(f,ids)=>ids.every(i=>(f.p[i][3]??1)>=.6),F=PH.finish,ank=L?27:28;
+  if(sure(T,lead.slice(0,3)))M.leadArm=ang(g(T,lead[0]),g(T,lead[1]),g(T,lead[2]));
+  if(sure(T,[11,12,23,24])){const a=mid(T,11,12),b=mid(T,23,24);M.reverse=Math.atan2((a.x-b.x)*s,b.y-a.y)*deg}
+  if(F&&sure(F,[23,24,ank]))M.finish=(mid(F,23,24).x-g(F,ank).x)*s/H*100;
   M.stance=Math.abs(g(A,27).x-g(A,28).x)/Math.max(.01,Math.abs(g(A,11).x-g(A,12).x));
  }return M}
-if(typeof module!=='undefined')module.exports={swingView,measure};
+/* setup check before the swing. F: recent frames [{t,p}]. Returns null unless the golfer is standing still with hands together, as at address */
+function setupCheck(F,asp,view,hand){
+ const Q=F.filter(f=>f.p&&f.t>F[F.length-1].t-1.1);if(Q.length<10||Q[Q.length-1].t-Q[0].t<.8)return null;
+ const p=Q[0].p.map((_,i)=>[0,1,2,3].map(j=>Q.reduce((a,f)=>a+(f.p[i][j]??1),0)/Q.length)),g=i=>({x:p[i][0]*asp,y:p[i][1]}),mid=(a,b)=>({x:(g(a).x+g(b).x)/2,y:(g(a).y+g(b).y)/2}),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const sh=mid(11,12),hip=mid(23,24),ank=mid(27,28),hands=mid(15,16),H=ank.y-Math.min(g(0).y,g(7).y,g(8).y);if(H<.12)return null;
+ const at=f=>({x:(f.p[15][0]+f.p[16][0])/2*asp,y:(f.p[15][1]+f.p[16][1])/2});if(Q.some(f=>dist(at(f),hands)>H*.04))return null; // moving
+ if(dist(g(15),g(16))>H*.14||hands.y<sh.y+(hip.y-sh.y)*.6)return null; // not holding a club at address
+ const deg=180/Math.PI,faults=[];
+ if(view==='Down the line'){
+  const s=Math.sign(hands.x-ank.x)||1,spine=Math.atan2((sh.x-hip.x)*s,hip.y-sh.y)*deg;if(spine<8)return null; // just standing
+  const ang=(a,b,c)=>{const u=[a.x-b.x,a.y-b.y],v=[c.x-b.x,c.y-b.y];return Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)||1))))*deg},knee=180-(ang(g(23),g(25),g(27))+ang(g(24),g(26),g(28)))/2;
+  if(spine<20)faults.push('Bend a bit more from your hips.');else if(spine>45)faults.push('You’re bent over too far. Stand a little taller.');
+  if([25,26].every(i=>p[i][3]>=.5)){if(knee<10)faults.push('Soften your knees a little.');else if(knee>35)faults.push('You’re squatting. Straighten your knees a bit.')}
+ }else{
+  const width=Math.abs(g(27).x-g(28).x)/Math.max(.01,Math.abs(g(11).x-g(12).x));
+  if(width<.8)faults.push('Your feet are close together. Widen your stance.');else if(width>1.9)faults.push('Your feet are very wide. Bring them in a bit.');
+  const lead=hand==='L'?12:11,trail=hand==='L'?11:12;if((g(lead).y-g(trail).y)/H>.02)faults.push('Let your back shoulder sit a touch lower than your front one.');
+ }
+ return{faults,say:faults.length?faults[0]:'Setup looks good. Swing when you’re ready.'}}
+if(typeof module!=='undefined')module.exports={swingView,measure,setupCheck};
