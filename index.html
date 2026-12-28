@@ -1265,7 +1265,11 @@ ul.wl{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 
 #nearby .nh{display:flex;justify-content:space-between;align-items:center}#nearby .row{display:flex;align-items:center;gap:10px;margin-top:8px}#nearby .row span{flex:1;min-width:0}#nearby small{display:block;opacity:.7}
 #nearby button{min-height:44px;margin:0;border-color:#14b858}#nearby .x{width:44px;background:none;border:0;box-shadow:none;color:#fff;font-size:24px}</style><div id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lockh" style="position:fixed;inset:0;z-index:9999;background:#082921;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px">
 <form id="lockf" style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:12px;text-align:center"><h2 id="lockh" style="margin:0">A98 Golf</h2><input id="lockin" type="password" autocomplete="current-password" autocapitalize="off" aria-label="Passcode" placeholder="Passcode" style="font-size:18px;text-align:center"><button class="go">Unlock</button><p id="lockmsg" role="status" style="margin:0;min-height:1.4em"></p></form></div>
-<style>#lock[hidden]{display:none!important}</style>
+<style>#lock[hidden]{display:none!important}
+html body #t-play.idle #copts{background:#fff!important;border:1.5px solid #0f4a2c!important}
+html body #t-play.idle #copts :is(button,p,span,b,small){color:#10351f!important;text-shadow:none!important}
+html body #t-play.idle #copts button{background:#fff!important;border:0!important;border-bottom:1px solid #bcd2c0!important;box-shadow:none!important}
+</style>
 <script>
 // Keeps casual visitors out. The page's code is public, so this is not real security. Only a salted hash of the passcode is here.
 {const LOCK='2cf3b19c38d03afe75c1725300c5eedf:7a2d42fffe070bae7f3a009354c2c196e1ef51479bffbf1c7c6baf030f84786f',el=document.getElementById('lock'),rest=()=>[...document.body.children].filter(e=>e!==el),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
